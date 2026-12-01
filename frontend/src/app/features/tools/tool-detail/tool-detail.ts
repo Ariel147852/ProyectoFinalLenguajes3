@@ -1,3 +1,6 @@
+import { ChatService } from '../../../core/services/chat.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DestroyRef } from '@angular/core';
 import { Component, OnInit, signal, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -35,6 +38,8 @@ export class ToolDetailComponent implements OnInit {
   feedbackType = signal<'success' | 'error'>('success');
 
   constructor(
+    private destroyRef: DestroyRef,
+    private chatService: ChatService,
     private route: ActivatedRoute,
     private router: Router,
     private toolService: ToolService,
@@ -54,6 +59,10 @@ export class ToolDetailComponent implements OnInit {
     if (id) {
       this.loadToolDetails(id);
       this.loadAvailability(id);
+      this.chatService.changes('tools').pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => this.loadToolDetails(id));
+      this.chatService.changes('availability').pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => this.loadAvailability(id));
     }
   }
 
@@ -67,6 +76,7 @@ export class ToolDetailComponent implements OnInit {
         this.cdr.markForCheck();
       },
       error: () => {
+        this.tool.set(null);
         this.isLoading.set(false);
         this.cdr.markForCheck();
       }
@@ -108,7 +118,7 @@ export class ToolDetailComponent implements OnInit {
 
     const maxAllowed = this.tool()?.maxDiasPrestamo || 30;
     if (days > maxAllowed) {
-      this.durationWarning.set(`⚠️ Seleccionaste ${days} días, pero el límite de este equipo es de ${maxAllowed} días.`);
+      this.durationWarning.set(` Seleccionaste ${days} días, pero el límite de este equipo es de ${maxAllowed} días.`);
     } else {
       this.durationWarning.set('');
     }

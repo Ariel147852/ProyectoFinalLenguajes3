@@ -2,7 +2,7 @@
   <div class="nav-content">
     <a routerLink="/" class="brand">
       <div class="brand-logo">
-        <span class="brand-icon">⚡</span>
+        <span class="brand-icon" aria-hidden="true">TL</span>
       </div>
       <div class="brand-text">
         <span class="brand-title">Tool<strong>Library</strong></span>
@@ -17,14 +17,14 @@
         <a routerLink="/map" routerLinkActive="active">Mapa Cercano</a>
 
         @if (!authService.isAdmin()) {
-          <a routerLink="/loans" routerLinkActive="active">📋 Mis Préstamos</a>
+          <a routerLink="/loans" routerLinkActive="active">Mis Préstamos</a>
           <a
             routerLink="/financial-data"
             routerLinkActive="active"
             class="nav-link-cobros"
             title="Configura tu cuenta y QR de DeUna para recibir pagos cuando prestas herramientas"
           >
-            📥 Cobros (Mi QR)
+             Cobros (Mi QR)
           </a>
           <a
             routerLink="/subscription"
@@ -32,13 +32,13 @@
             class="nav-link-plan"
             title="Membresía de $5/mes para publicar herramientas en la plataforma"
           >
-            ⭐ Mi Plan ($5)
+             Mi Plan ($5)
           </a>
           <a routerLink="/tools/new" class="btn btn-primary btn-sm btn-action">+ Prestar Herramienta</a>
         }
-        
+
         @if (authService.isAdmin()) {
-          <a routerLink="/admin" routerLinkActive="active" class="admin-link">🛡️ Panel Admin</a>
+          <a routerLink="/admin" routerLinkActive="active" class="admin-link">Panel Admin</a>
         }
       }
     </nav>
@@ -46,7 +46,7 @@
     <div class="nav-auth">
       @if (authService.isAuthenticated()) {
         <div class="user-chip">
-          <span class="user-avatar">{{ authService.isAdmin() ? '👑' : '👤' }}</span>
+
           <div class="user-details">
             <span class="user-name">{{ authService.currentUser()?.nombre }}</span>
             @if (authService.isAdmin()) {

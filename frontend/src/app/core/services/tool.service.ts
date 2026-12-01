@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../api-endpoints';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -9,7 +10,7 @@ import { ToolAvailabilityResponse } from '../models/loan.model';
   providedIn: 'root'
 })
 export class ToolService {
-  private readonly API_URL = `http://${window.location.hostname}:5000/api/v1/tools`;
+  private readonly API_URL = `${API_BASE_URL}/tools`;
 
   constructor(private http: HttpClient) {}
 

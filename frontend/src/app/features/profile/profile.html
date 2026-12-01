@@ -1,0 +1,72 @@
+<section class="profile-page" aria-labelledby="profile-title">
+  <header class="page-heading">
+    <h1 id="profile-title">Mi perfil</h1>
+    <p>Consulta y actualiza los datos personales de tu cuenta.</p>
+  </header>
+
+  @if (loading()) {
+    <p role="status">Cargando perfil…</p>
+  }
+  @if (feedback(); as notice) {
+    <p class="feedback" [class.feedback-error]="notice.error"
+       [attr.role]="notice.error ? 'alert' : 'status'">{{ notice.text }}</p>
+  }
+  @if (profile(); as account) {
+    <div class="profile-grid">
+      <form class="panel" #profileForm="ngForm" (ngSubmit)="save(profileForm)" novalidate>
+        <h2>Datos personales</h2>
+        <fieldset [disabled]="saving()">
+          <div class="fields">
+            @for (field of fields; track field.key) {
+              <div class="field">
+                <label [for]="field.key">{{ field.label }}</label>
+                <input class="form-control" [id]="field.key" [name]="field.key" [type]="field.type"
+                       [attr.autocomplete]="field.autocomplete" [maxlength]="field.max" [pattern]="field.pattern"
+                       [required]="field.required" [email]="field.type === 'email'"
+                       [(ngModel)]="draft[field.key]" #control="ngModel"
+                       [attr.aria-invalid]="control.invalid && control.touched ? 'true' : null"
+                       [attr.aria-describedby]="control.invalid && control.touched ? field.key + '-error' : null" />
+                @if (control.invalid && control.touched) {
+                  <small class="field-error" [id]="field.key + '-error'">{{ field.hint }}</small>
+                }
+              </div>
+            }
+          </div>
+          <div class="actions">
+            <button type="button" class="btn btn-secondary" [disabled]="!profileForm.dirty" (click)="cancel(profileForm)">Cancelar</button>
+            <button type="submit" class="btn btn-primary" [disabled]="!profileForm.dirty || saving()">
+              {{ saving() ? 'Guardando…' : 'Guardar cambios' }}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+
+      <section class="panel identity" aria-labelledby="identity-title">
+        <h2 id="identity-title">Documento de identidad</h2>
+        <div class="field document-number">
+          <label for="profile-cedula">Número de cédula</label>
+          <input id="profile-cedula" class="form-control" type="text"
+                 [value]="account.cedula || 'Sin registrar'" readonly />
+        </div>
+
+        <div class="document-photos">
+          @for (photo of [
+            { label: 'Fotografía frontal', url: account.cedulaFrontalUrl },
+            { label: 'Fotografía posterior', url: account.cedulaPosteriorUrl }
+          ]; track photo.label) {
+            <figure>
+              <figcaption>{{ photo.label }}</figcaption>
+              @if (photo.url) {
+                <img [src]="photo.url" [alt]="photo.label + ' de la cédula'" referrerpolicy="no-referrer" />
+              } @else {
+                <p>Sin fotografía registrada</p>
+              }
+            </figure>
+          }
+        </div>
+      </section>
+    </div>
+  } @else if (!loading()) {
+    <button type="button" class="btn btn-secondary" (click)="load()">Reintentar</button>
+  }
+</section>

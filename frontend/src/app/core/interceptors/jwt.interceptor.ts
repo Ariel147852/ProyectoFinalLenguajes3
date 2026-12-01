@@ -9,8 +9,10 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const token = localStorage.getItem('token');
 
+  const publicAuth = /\/auth\/(?:login|register|send-verification-code|verify-code)$/.test(req.url);
+
   let request = req;
-  if (token) {
+  if (token && !publicAuth) {
     request = req.clone({
       setHeaders: {
         Authorization: `Bearer ${token}`
@@ -21,7 +23,7 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next) => {
   return next(request).pipe(
     catchError((error: HttpErrorResponse) => {
       // 401: Token inválido, expirado o usuario no encontrado (p. ej. tras seeder)
-      if (error.status === 401 && !req.url.includes('/auth/login') && !req.url.includes('/auth/register')) {
+      if (error.status === 401 && token && !publicAuth && !req.url.endsWith('/auth/session') && authService.getToken() === token) {
         authService.logout();
         router.navigate(['/login']);
       }

@@ -1,13 +1,14 @@
 <div class="catalog-container">
   <div class="catalog-header">
     <div class="header-text">
-      <span class="catalog-badge">📦 Inventario Abierto Comunitario</span>
+      <span class="catalog-badge">Inventario Abierto Comunitario</span>
       <h1>Catálogo de Herramientas</h1>
       <p>Equipos compartidos por los vecinos de la comunidad. Préstamos 100% gratuitos y solidarios.</p>
     </div>
 
     <div class="search-bar">
-      <span class="search-icon">🔍</span>
+      <span class="search-icon ui-search-icon" aria-hidden="true"></span>
+
       <input
         type="text"
         [ngModel]="searchQuery()"
@@ -50,7 +51,7 @@
     </div>
   } @else if (tools().length === 0) {
     <div class="empty-state">
-      <span class="empty-icon">🔍</span>
+
       <h3>No se encontraron herramientas en esta categoría</h3>
       <p>Intenta con otros términos de búsqueda o selecciona "Todas las categorías".</p>
       <button (click)="onFilterChange('todas')" class="btn btn-outline">Ver todas las herramientas</button>
@@ -75,7 +76,7 @@
           <div class="tool-content">
             <div class="tool-meta">
               <span class="category-tag">{{ tool.categoria | uppercase }}</span>
-              <span class="location-tag">📍 {{ tool.direccionZona }}</span>
+              <span class="location-tag"> {{ tool.direccionZona }}</span>
             </div>
 
             <h3 class="tool-title">{{ tool.nombre }}</h3>
@@ -83,7 +84,7 @@
 
             <div class="tool-footer">
               <div class="loan-period">
-                ⏱️ Máx. <strong>{{ tool.maxDiasPrestamo }} días</strong>
+                 Máx. <strong>{{ tool.maxDiasPrestamo }} días</strong>
               </div>
               <a [routerLink]="['/tools', tool._id]" class="btn btn-sm btn-primary">
                 Ver y Reservar

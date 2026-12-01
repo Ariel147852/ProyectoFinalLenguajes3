@@ -39,6 +39,7 @@ export class RegisterComponent {
 
   errorMessage = '';
   isLoading = false;
+  passwordVisible = false;
 
   constructor(
     private authService: AuthService,
@@ -86,7 +87,7 @@ export class RegisterComponent {
     // Al completar los 10 dígitos, validar con algoritmo Módulo 10
     const res = validarCedulaEcuatoriana(clean);
     this.cedulaValida = res.valida;
-    this.cedulaMensaje = res.valida ? '✓ Cédula ecuatoriana válida' : (res.mensaje || 'Cédula no válida');
+    this.cedulaMensaje = res.valida ? 'Cédula ecuatoriana válida' : (res.mensaje || 'Cédula no válida');
   }
 
   onTelefonoInput(): void {
@@ -114,16 +115,52 @@ export class RegisterComponent {
     const reader = new FileReader();
     reader.onload = () => {
       const dataUrl = reader.result as string;
-      if (lado === 'frontal') {
-        this.cedulaFrontalUrl = dataUrl;
-        this.frontalFileName = file.name;
-      } else {
-        this.cedulaPosteriorUrl = dataUrl;
-        this.posteriorFileName = file.name;
-      }
-      this.errorMessage = '';
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 1000;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        const finalUrl = ctx ? (ctx.drawImage(img, 0, 0, width, height), canvas.toDataURL('image/jpeg', 0.78)) : dataUrl;
+
+        if (lado === 'frontal') {
+          this.cedulaFrontalUrl = finalUrl;
+          this.frontalFileName = file.name;
+        } else {
+          this.cedulaPosteriorUrl = finalUrl;
+          this.posteriorFileName = file.name;
+        }
+        this.errorMessage = '';
+      };
+      img.onerror = () => {
+        if (lado === 'frontal') {
+          this.cedulaFrontalUrl = dataUrl;
+          this.frontalFileName = file.name;
+        } else {
+          this.cedulaPosteriorUrl = dataUrl;
+          this.posteriorFileName = file.name;
+        }
+        this.errorMessage = '';
+      };
+      img.src = dataUrl;
     };
     reader.readAsDataURL(file);
+  }
+
+  onEmailInput(): void {
+    if (this.codigoEnviado && !this.codigoVerificado) {
+      this.codigoEnviado = false;
+      this.codigoVerificacion = '';
+      this.simulatedCode = '';
+      this.codeFeedback = '';
+    }
   }
 
   removeFile(lado: 'frontal' | 'posterior'): void {
@@ -186,7 +223,7 @@ export class RegisterComponent {
       next: (res) => {
         this.isVerifyingCode = false;
         this.codigoVerificado = true;
-        this.codeFeedback = '✓ Correo electrónico verificado exitosamente con código';
+        this.codeFeedback = 'Correo electrónico verificado exitosamente con código';
       },
       error: (err) => {
         this.isVerifyingCode = false;

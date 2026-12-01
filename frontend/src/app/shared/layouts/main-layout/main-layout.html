@@ -1,0 +1,11 @@
+@if (auth.isAuthenticated()) {
+  <div class="layout" [class.sidebar-collapsed]="sidebarCollapsed()">
+    <app-sidebar [collapsed]="sidebarCollapsed()" (collapseChange)="sidebarCollapsed.set($event)" />
+    <div class="page">
+      <main id="main-content" tabindex="-1">
+        <router-outlet />
+      </main>
+    </div>
+    <app-chat-widget />
+  </div>
+}

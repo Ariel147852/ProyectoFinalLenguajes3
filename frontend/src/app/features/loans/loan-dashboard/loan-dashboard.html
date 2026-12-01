@@ -1,6 +1,6 @@
 <div class="loans-page-container">
   <div class="loans-header">
-    <div class="header-badge">🔄 Gestión y Trazabilidad</div>
+    <div class="header-badge">Gestión y Trazabilidad</div>
     <h1>Préstamos Comunitarios y Pagos</h1>
     <p>Administra los pedidos de tus herramientas y gestiona los pagos con reloj de 15 minutos y código QR DeUna</p>
   </div>
@@ -11,7 +11,7 @@
       [class.active]="activeTab() === 'borrowed'"
       (click)="switchTab('borrowed')"
     >
-      📥 Mis Solicitudes de Préstamo (Prestatario)
+       Mis Solicitudes de Préstamo (Prestatario)
       @if (borrowedLoans().length > 0) {
         <span class="tab-count-badge">{{ borrowedLoans().length }}</span>
       }
@@ -21,12 +21,12 @@
       [class.active]="activeTab() === 'lent'"
       (click)="switchTab('lent')"
     >
-      📤 Préstamos de mis Herramientas (Prestamista)
+       Préstamos de mis Herramientas (Prestamista)
       @if (lentLoans().length > 0) {
         <span class="tab-count-badge">{{ lentLoans().length }}</span>
       }
       @if (pendingLentValidationCount > 0) {
-        <span class="tab-alert-badge">⚡ {{ pendingLentValidationCount }} por validar</span>
+        <span class="tab-alert-badge"> {{ pendingLentValidationCount }} por validar</span>
       }
     </button>
   </div>
@@ -69,13 +69,13 @@
                 <tr [class.row-expired]="loan.estado === 'pendiente' && loan.estadoPago === 'pendiente_pago' && time.expired">
                   <td>
                     <div class="tool-cell">
-                      <span class="tool-icon">🛠️</span>
+
                       <strong>{{ $any(loan.herramientaId)?.nombre || 'Herramienta' }}</strong>
                     </div>
                   </td>
                   <td>
                     <strong>{{ $any(loan.propietarioId)?.nombre }}</strong>
-                    <small class="block text-muted">📞 {{ $any(loan.propietarioId)?.telefono }}</small>
+                    <small class="block text-muted"> {{ $any(loan.propietarioId)?.telefono }}</small>
                   </td>
                   <td>
                     <span class="date-badge">{{ loan.fechaInicio | date:'dd/MM/yyyy' }}</span> al 
@@ -92,7 +92,7 @@
                       @if (loan.estadoPago === 'pendiente_pago') {
                         @if (!time.expired) {
                           <div class="timer-badge active-timer">
-                            <span class="timer-icon">⏳</span>
+
                             <div class="timer-content">
                               <span class="timer-text">Pagar en: <strong>{{ time.text }}</strong></span>
                               <div class="timer-bar-bg">
@@ -102,19 +102,19 @@
                           </div>
                         } @else {
                           <div class="timer-badge expired-timer">
-                            <span>⌛ Tiempo agotado (15 min)</span>
+                            <span>Tiempo agotado (15 min)</span>
                             <small class="block">Herramienta liberada</small>
                           </div>
                         }
                       } @else if (loan.estadoPago === 'pendiente_validacion') {
-                        <span class="badge badge-warning">🟡 Comprobante subido (En revisión)</span>
+                        <span class="badge badge-warning">Comprobante subido (En revisión)</span>
                       } @else if (loan.estadoPago === 'validado') {
-                        <span class="badge badge-success">🟢 Pago Validado</span>
+                        <span class="badge badge-success">Pago Validado</span>
                       }
                     } @else if (loan.estado === 'aprobado' || loan.estado === 'en_curso') {
-                      <span class="badge badge-success">🟢 Pago Confirmado</span>
+                      <span class="badge badge-success">Pago Confirmado</span>
                     } @else if (loan.estado === 'cancelado') {
-                      <span class="badge badge-error">❌ Cancelado / Expirado</span>
+                      <span class="badge badge-error">Cancelado / Expirado</span>
                     } @else {
                       <span class="badge badge-secondary">—</span>
                     }
@@ -126,7 +126,7 @@
                         (click)="openPaymentModal(loan)"
                         class="btn btn-sm btn-primary btn-pay-action"
                       >
-                        📲 Pagar con QR DeUna / Cargar Voucher
+                         Pagar con QR DeUna / Cargar Voucher
                       </button>
                     } @else if (loan.comprobantePagoUrl) {
                       <button
@@ -134,7 +134,7 @@
                         (click)="openVoucherModal(loan.comprobantePagoUrl, 'Comprobante de Pago', 'Herramienta: ' + $any(loan.herramientaId)?.nombre)"
                         class="btn btn-sm btn-outline"
                       >
-                        🔍 Ver Mi Comprobante
+                         Ver Mi Comprobante
                       </button>
                     } @else if (loan.estado === 'cancelado') {
                       <span class="text-muted small">Plazo de pago vencido</span>
@@ -176,10 +176,8 @@
                   </td>
                   <td>
                     <strong>{{ $any(loan.solicitanteId)?.nombre || 'Vecino Solicitante' }}</strong>
-                    <div class="text-muted small">📞 {{ $any(loan.solicitanteId)?.telefono || 'Contacto disponible en chat' }}</div>
-                    @if ($any(loan.solicitanteId)?.cedula) {
-                      <div class="text-muted small">🪪 CI: {{ $any(loan.solicitanteId)?.cedula }}</div>
-                    }
+                    <div class="text-muted small"> {{ $any(loan.solicitanteId)?.telefono || 'Contacto disponible en chat' }}</div>
+
                   </td>
                   <td>
                     {{ loan.fechaInicio | date:'dd/MM/yyyy' }} al {{ loan.fechaFin | date:'dd/MM/yyyy' }}
@@ -188,21 +186,21 @@
                     <!-- Verificación de Pago para el Prestador -->
                     @if (loan.estadoPago === 'pendiente_validacion') {
                       <div class="pending-validation-wrap">
-                        <span class="badge badge-warning">🟡 Pago Pendiente de Validación</span>
+                        <span class="badge badge-warning">Pago Pendiente de Validación</span>
                         @if (loan.comprobantePagoUrl) {
                           <button
                             type="button"
                             (click)="openVoucherModal(loan.comprobantePagoUrl, 'Comprobante del Solicitante', 'Pagado por: ' + $any(loan.solicitanteId)?.nombre)"
                             class="btn btn-sm btn-outline mt-1"
                           >
-                            🔍 Ver Voucher Subido
+                             Ver Voucher Subido
                           </button>
                         }
                       </div>
                     } @else if (loan.estadoPago === 'validado') {
-                      <span class="badge badge-success">🟢 Pago Validado</span>
+                      <span class="badge badge-success">Pago Validado</span>
                     } @else if (loan.estadoPago === 'pendiente_pago') {
-                      <span class="badge badge-secondary">⏳ En espera de pago (15 min)</span>
+                      <span class="badge badge-secondary">En espera de pago (15 min)</span>
                     } @else {
                       <span class="status-badge" [class]="loan.estado">{{ loan.estado | uppercase }}</span>
                     }
@@ -218,7 +216,7 @@
                             class="btn btn-sm btn-success"
                             title="Validar comprobante y aprobar préstamo"
                           >
-                            ✓ Validar Pago y Aprobar
+                             Validar Pago y Aprobar
                           </button>
                           <button
                             type="button"
@@ -226,7 +224,7 @@
                             class="btn btn-sm btn-danger"
                             title="Rechazar pago"
                           >
-                            ✕ Rechazar
+                             Rechazar
                           </button>
                         </div>
                       } @else {
@@ -236,18 +234,18 @@
 
                     @if (loan.estado === 'aprobado') {
                       <button (click)="onDeliver(loan._id)" class="btn btn-sm btn-primary">
-                        📦 Registrar Entrega / Retiro
+                         Registrar Entrega / Retiro
                       </button>
                     }
 
                     @if (loan.estado === 'en_curso') {
                       <button (click)="onReturn(loan._id)" class="btn btn-sm btn-success">
-                        ✅ Confirmar Devolución
+                         Confirmar Devolución
                       </button>
                     }
 
                     @if (loan.estado === 'devuelto') {
-                      <span class="text-muted small">✓ Préstamo Concluido</span>
+                      <span class="text-muted small">Préstamo Concluido</span>
                     }
                   </td>
                 </tr>
@@ -269,14 +267,14 @@
           <h3>Realizar Pago y Cargar Comprobante</h3>
           <p>Herramienta: <strong>{{ $any(activeLoan.herramientaId)?.nombre }}</strong></p>
         </div>
-        <button (click)="closePaymentModal()" class="btn-close">✕</button>
+        <button (click)="closePaymentModal()" class="btn-close" aria-label="Cerrar"><span class="ui-close-icon" aria-hidden="true"></span></button>
       </div>
 
       <div class="modal-body">
         <!-- Reloj de 15 Minutos en el Modal -->
         @let t = getTimeRemaining(activeLoan);
         <div class="modal-timer-banner" [class.banner-urgent]="t.percent < 30">
-          <span class="timer-big-icon">⏱️</span>
+
           <div>
             <strong>Tiempo restante para subir tu comprobante: {{ t.text }}</strong>
             <p>Si el reloj llega a cero sin cargar el comprobante, el préstamo se cancelará automáticamente y la herramienta será liberada.</p>
@@ -286,7 +284,7 @@
         <!-- Datos del Prestador (QR DeUna y Cuenta) -->
         <div class="owner-payment-details-card">
           <h4>Datos de Cobro del Prestador ({{ $any(activeLoan.propietarioId)?.nombre }})</h4>
-          
+
           <div class="owner-payment-grid">
             <!-- Columna QR DeUna -->
             <div class="qr-col">
@@ -297,11 +295,11 @@
                     alt="Código QR DeUna del Prestador"
                     class="deuna-qr-img"
                   />
-                  <span class="qr-label">📲 Escanea con DeUna</span>
+                  <span class="qr-label">Escanea con DeUna</span>
                 </div>
               } @else {
                 <div class="qr-placeholder">
-                  <span>📱 DeUna: <strong>{{ $any(activeLoan.propietarioId)?.telefono }}</strong></span>
+                  <span>DeUna: <strong>{{ $any(activeLoan.propietarioId)?.telefono }}</strong></span>
                   <small>Transfiere directamente por número celular a través de DeUna</small>
                 </div>
               }
@@ -340,11 +338,11 @@
             <div class="method-toggles">
               <label class="toggle-option" [class.selected]="metodoPago === 'deuna'">
                 <input type="radio" name="metodoPago" value="deuna" [(ngModel)]="metodoPago" />
-                <span>📲 Código QR DeUna</span>
+                <span>Código QR DeUna</span>
               </label>
               <label class="toggle-option" [class.selected]="metodoPago === 'transferencia'">
                 <input type="radio" name="metodoPago" value="transferencia" [(ngModel)]="metodoPago" />
-                <span>🏦 Transferencia Bancaria</span>
+                <span>Transferencia Bancaria</span>
               </label>
             </div>
           </div>
@@ -373,7 +371,7 @@
                   (change)="onReceiptFileSelected($event)"
                 />
                 <label for="receiptInput" class="dropzone-label">
-                  <span class="drop-icon">📷</span>
+
                   <span class="drop-text">Selecciona la captura de tu transferencia o pago DeUna</span>
                   <span class="drop-hint">Formatos: PNG, JPG (Máximo 8 MB)</span>
                 </label>
@@ -382,9 +380,9 @@
               <div class="preview-receipt-card">
                 <img [src]="comprobantePagoUrl" alt="Comprobante de pago" class="thumb-receipt" />
                 <div class="preview-meta">
-                  <span>✓ {{ comprobanteFileName || 'comprobante_pago.png' }}</span>
+                  <span> {{ comprobanteFileName || 'comprobante_pago.png' }}</span>
                   <button type="button" (click)="comprobantePagoUrl = ''; comprobanteFileName = ''" class="btn-change">
-                    ✕ Cambiar comprobante
+                     Cambiar comprobante
                   </button>
                 </div>
               </div>
@@ -401,7 +399,7 @@
               @if (isUploadingReceipt()) {
                 <span>Enviando Comprobante...</span>
               } @else {
-                <span>🚀 Confirmar y Cargar Comprobante</span>
+                <span>Confirmar y Cargar Comprobante</span>
               }
             </button>
           </div>
@@ -422,14 +420,14 @@
             <p>{{ v.meta }}</p>
           }
         </div>
-        <button (click)="closeVoucherModal()" class="btn-close">✕</button>
+        <button (click)="closeVoucherModal()" class="btn-close" aria-label="Cerrar"><span class="ui-close-icon" aria-hidden="true"></span></button>
       </div>
       <div class="lightbox-img-wrap">
         <img [src]="v.url" alt="Comprobante en detalle" class="lightbox-img" />
       </div>
       <div class="lightbox-footer">
         <a [href]="v.url" download="comprobante_pago" target="_blank" class="btn btn-outline btn-sm">
-          ⬇ Descargar Voucher
+           Descargar Voucher
         </a>
         <button (click)="closeVoucherModal()" class="btn btn-primary btn-sm">Cerrar</button>
       </div>

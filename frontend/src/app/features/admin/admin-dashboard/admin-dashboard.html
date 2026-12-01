@@ -1,13 +1,13 @@
 <div class="admin-container">
   <div class="admin-header">
     <div class="header-titles">
-      <span class="admin-badge">🛡️ Panel de Supervisión y Control</span>
+      <span class="admin-badge">Panel de Supervisión y Control</span>
       <h1>Administración del Sistema</h1>
       <p>Supervisa las métricas comunitarias, herramientas, usuarios y verifica comprobantes de pago (RF16, RF17, RF18).</p>
     </div>
     <div class="header-buttons">
       <button (click)="loadAdminData(); loadReceipts()" class="btn btn-outline btn-refresh">
-        🔄 Actualizar Todo
+         Actualizar Todo
       </button>
     </div>
   </div>
@@ -22,7 +22,7 @@
   @if (stats()) {
     <div class="stats-grid">
       <div class="stat-card" (click)="activeTab.set('usuarios')">
-        <div class="stat-icon icon-users">👥</div>
+        <div class="stat-icon icon-users" aria-hidden="true"></div>
         <div class="stat-info">
           <span class="stat-value">{{ stats()?.totalUsers }}</span>
           <span class="stat-label">Usuarios Registrados</span>
@@ -30,7 +30,7 @@
       </div>
 
       <div class="stat-card">
-        <div class="stat-icon icon-tools">⚡</div>
+        <div class="stat-icon icon-tools" aria-hidden="true"></div>
         <div class="stat-info">
           <span class="stat-value">{{ stats()?.totalTools }}</span>
           <span class="stat-label">Herramientas Activas</span>
@@ -38,7 +38,7 @@
       </div>
 
       <div class="stat-card">
-        <div class="stat-icon icon-loans">🔄</div>
+        <div class="stat-icon icon-loans" aria-hidden="true"></div>
         <div class="stat-info">
           <span class="stat-value">{{ stats()?.activeLoans }}</span>
           <span class="stat-label">Préstamos en Curso</span>
@@ -46,7 +46,7 @@
       </div>
 
       <div class="stat-card">
-        <div class="stat-icon icon-completed">✅</div>
+        <div class="stat-icon icon-completed" aria-hidden="true"></div>
         <div class="stat-info">
           <span class="stat-value">{{ stats()?.completedLoans }}</span>
           <span class="stat-label">Préstamos Completados</span>
@@ -58,7 +58,7 @@
         [class.has-pending]="(stats()?.pendingPayments || 0) > 0"
         (click)="activeTab.set('pagos'); loadReceipts('pendiente')"
       >
-        <div class="stat-icon icon-payments">💳</div>
+        <div class="stat-icon icon-payments" aria-hidden="true"></div>
         <div class="stat-info">
           <span class="stat-value">{{ stats()?.pendingPayments || 0 }}</span>
           <span class="stat-label">Comprobantes Pendientes</span>
@@ -75,7 +75,7 @@
       [class.tab-active]="activeTab() === 'usuarios'"
       (click)="activeTab.set('usuarios')"
     >
-      👥 Miembros de la Comunidad ({{ users().length }})
+       Miembros de la Comunidad ({{ users().length }})
     </button>
     <button
       type="button"
@@ -83,7 +83,7 @@
       [class.tab-active]="activeTab() === 'pagos'"
       (click)="activeTab.set('pagos')"
     >
-      💳 Verificación de Pagos y Comprobantes
+       Verificación de Pagos y Comprobantes
       @if ((stats()?.pendingPayments || 0) > 0) {
         <span class="tab-badge-pending">{{ stats()?.pendingPayments }}</span>
       }
@@ -115,6 +115,7 @@
                 <th>Zona</th>
                 <th>Reputación</th>
                 <th>Estado</th>
+                <th>Chat</th>
                 <th>Acción de Moderación</th>
               </tr>
             </thead>
@@ -123,7 +124,6 @@
                 <tr>
                   <td>
                     <div class="user-cell">
-                      <span class="avatar-sm">👤</span>
                       <strong>{{ u.nombre }}</strong>
                     </div>
                   </td>
@@ -135,21 +135,31 @@
                   </td>
                   <td>
                     @if (u.rol === 'admin') {
-                      <span class="badge badge-success">👑 Ilimitada</span>
+                      <span class="badge badge-success">Ilimitada</span>
                     } @else if ($any(u).estadoSuscripcion === 'activa') {
-                      <span class="badge badge-success">🟢 Activa</span>
+                      <span class="badge badge-success">Activa</span>
                     } @else {
-                      <span class="badge badge-warning">⚪ Inactiva</span>
+                      <span class="badge badge-warning">Inactiva</span>
                     }
                   </td>
-                  <td>📍 {{ u.direccionZona || 'N/A' }}</td>
+                  <td> {{ u.direccionZona || 'N/A' }}</td>
                   <td>
-                    <span class="rating-badge">★ {{ u.reputacionPromedio || 5.0 }}</span>
+                    <span class="rating-badge"> {{ u.reputacionPromedio || 5.0 }}</span>
                   </td>
                   <td>
                     <span class="status-indicator" [class.status-active]="u.activo" [class.status-inactive]="!u.activo">
                       {{ u.activo ? 'Activo' : 'Bloqueado' }}
                     </span>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-chat"
+                      (click)="onChatWith(personId(u), u.nombre)"
+                      title="Abrir chat privado con {{ u.nombre }}"
+                    >
+                       Chatear
+                    </button>
                   </td>
                   <td>
                     @if (u.rol !== 'admin') {
@@ -159,7 +169,7 @@
                         [class.btn-danger]="u.activo"
                         [class.btn-success]="!u.activo"
                       >
-                        {{ u.activo ? '🚫 Bloquear' : '✓ Desbloquear' }}
+                        {{ u.activo ? 'Bloquear' : 'Desbloquear' }}
                       </button>
                     } @else {
                       <span class="text-muted small">Protegido</span>
@@ -197,7 +207,7 @@
             [class.filter-active]="paymentFilter() === 'pendiente'"
             (click)="loadReceipts('pendiente')"
           >
-            🟡 Pendientes
+             Pendientes
           </button>
           <button
             type="button"
@@ -205,7 +215,7 @@
             [class.filter-active]="paymentFilter() === 'aprobado'"
             (click)="loadReceipts('aprobado')"
           >
-            🟢 Aprobados
+             Aprobados
           </button>
           <button
             type="button"
@@ -213,7 +223,7 @@
             [class.filter-active]="paymentFilter() === 'rechazado'"
             (click)="loadReceipts('rechazado')"
           >
-            🔴 Rechazados
+             Rechazados
           </button>
         </div>
       </div>
@@ -234,6 +244,7 @@
                 <th>Fecha Envío</th>
                 <th>Voucher</th>
                 <th>Estado</th>
+                <th>Chat</th>
                 <th>Acciones de Verificación</th>
               </tr>
             </thead>
@@ -242,7 +253,6 @@
                 <tr>
                   <td>
                     <div class="user-cell">
-                      <span class="avatar-sm">👤</span>
                       <div>
                         <strong>{{ $any(r.usuarioId)?.nombre || 'Usuario' }}</strong>
                         <div class="text-muted small">{{ $any(r.usuarioId)?.email }}</div>
@@ -270,17 +280,27 @@
                   <td>
                     <button type="button" (click)="openReceiptModal(r)" class="btn btn-sm btn-outline btn-thumb-wrap">
                       <img [src]="r.comprobanteUrl" alt="Thumb" class="receipt-mini-thumb" />
-                      <span>🔍 Ver Comprobante</span>
+                      <span>Ver Comprobante</span>
                     </button>
                   </td>
                   <td>
                     @if (r.estado === 'pendiente') {
-                      <span class="badge badge-warning">🟡 Pendiente</span>
+                      <span class="badge badge-warning">Pendiente</span>
                     } @else if (r.estado === 'aprobado') {
-                      <span class="badge badge-success">🟢 Aprobado</span>
+                      <span class="badge badge-success">Aprobado</span>
                     } @else {
-                      <span class="badge badge-error">🔴 Rechazado</span>
+                      <span class="badge badge-error">Rechazado</span>
                     }
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-chat"
+                      (click)="onChatWith(personId($any(r.usuarioId)), $any(r.usuarioId)?.nombre || 'Usuario')"
+                      title="Chatear con este usuario sobre el comprobante"
+                    >
+                       Chatear
+                    </button>
                   </td>
                   <td>
                     @if (r.estado === 'pendiente') {
@@ -291,7 +311,7 @@
                           class="btn btn-sm btn-success"
                           title="Aprobar pago y acreditar al usuario"
                         >
-                          ✓ Aprobar
+                           Aprobar
                         </button>
                         <button
                           type="button"
@@ -299,19 +319,19 @@
                           class="btn btn-sm btn-danger"
                           title="Rechazar comprobante"
                         >
-                          ✕ Rechazar
+                           Rechazar
                         </button>
                       </div>
                     } @else if (r.estado === 'aprobado') {
                       <div class="audit-info">
-                        <span class="text-success small">✓ Acreditado</span>
+                        <span class="text-success small">Acreditado</span>
                         @if (r.fechaVerificacion) {
                           <span class="text-muted small">{{ r.fechaVerificacion | date:'shortDate' }}</span>
                         }
                       </div>
                     } @else {
                       <div class="audit-info">
-                        <span class="text-danger small">✕ {{ r.motivoRechazo || 'Rechazado' }}</span>
+                        <span class="text-danger small"> {{ r.motivoRechazo || 'Rechazado' }}</span>
                       </div>
                     }
                   </td>
@@ -334,7 +354,7 @@
           <h3>Comprobante #{{ modal.numeroComprobante }}</h3>
           <p>{{ modal.bancoOrigen }} - ${{ modal.monto.toFixed(2) }} USD (Usuario: {{ $any(modal.usuarioId)?.nombre }})</p>
         </div>
-        <button (click)="closeReceiptModal()" class="btn-close-modal">✕</button>
+        <button (click)="closeReceiptModal()" class="btn-close-modal" aria-label="Cerrar"><span class="ui-close-icon" aria-hidden="true"></span></button>
       </div>
       <div class="modal-body">
         <img [src]="modal.comprobanteUrl" alt="Comprobante en detalle" class="full-receipt-image" />
@@ -342,11 +362,11 @@
       <div class="modal-footer">
         @if (modal.estado === 'pendiente') {
           <button (click)="onApproveReceipt(modal); closeReceiptModal()" class="btn btn-success btn-sm">
-            ✓ Aprobar este Comprobante
+             Aprobar este Comprobante
           </button>
         }
         <a [href]="modal.comprobanteUrl" download="comprobante" target="_blank" class="btn btn-outline btn-sm">
-          ⬇ Descargar
+           Descargar
         </a>
         <button (click)="closeReceiptModal()" class="btn btn-primary btn-sm">
           Cerrar
@@ -362,7 +382,7 @@
     <div class="reject-modal-container" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <h3>Rechazar Comprobante #{{ rej.numeroComprobante }}</h3>
-        <button (click)="onCloseRejectModal()" class="btn-close-modal">✕</button>
+        <button (click)="onCloseRejectModal()" class="btn-close-modal" aria-label="Cerrar"><span class="ui-close-icon" aria-hidden="true"></span></button>
       </div>
       <div class="reject-body">
         <p>Por favor indica el motivo del rechazo para que el usuario conozca la razón:</p>

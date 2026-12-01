@@ -5,7 +5,6 @@
 <div class="chat-fab-wrapper">
   @if (!isOpen()) {
     <button (click)="toggleChat()" class="chat-fab" title="Abrir chat comunitario en tiempo real">
-      <span class="chat-fab-icon">💬</span>
       <span class="chat-fab-text">Chat Vecinal</span>
       @if (unreadCount() > 0) {
         <span class="unread-badge">{{ unreadCount() }}</span>
@@ -15,35 +14,78 @@
 </div>
 <!-- Floating Chatbox Window -->
 @if (isOpen()) {
-  <div class="chatbox-modal">
+  <div class="chatbox-modal" [class.chatbox-with-people]="authService.isAdmin()">
     <!-- Header -->
     <div class="chatbox-header">
       <div class="header-left">
-        <span class="header-icon">💬</span>
         <div class="header-info">
-          <h4>Chat Comunitario</h4>
+          <h4>{{ roomTitle() }}</h4>
           <span class="channel-status">
             <span class="status-dot" [class.status-online]="isConnected()"></span>
             {{ isConnected() ? 'WebSocket en vivo' : 'Conectando...' }}
           </span>
         </div>
       </div>
-      <button (click)="toggleChat()" class="btn-close-chat" title="Cerrar chat">✕</button>
+      <button (click)="toggleChat()" class="btn-close-chat" title="Cerrar chat" aria-label="Cerrar"><span class="ui-close-icon" aria-hidden="true"></span></button>
     </div>
 
-    <!-- Room / Channel Tabs -->
-    <div class="room-tabs">
-      @for (room of contactRooms; track room.id) {
+    <div class="chat-body">
+    @if (authService.isAdmin()) {
+      <aside class="neighbor-list">
+        <button
+          type="button"
+          class="neighbor-item"
+          [class.neighbor-active]="currentRoom() === 'comunidad_general'"
+          (click)="onRoomChange('comunidad_general', '')"
+        >
+          <span class="neighbor-name">Comunidad</span>
+          @if (unreadFor('comunidad_general') > 0) {
+            <span class="neighbor-unread">{{ unreadFor('comunidad_general') }}</span>
+          }
+        </button>
+        <p class="neighbor-heading">Vecinos ({{ neighbors().length }})</p>
+        @if (neighbors().length === 0) {
+          <p class="neighbor-empty">Cargando usuarios...</p>
+        }
+        @for (person of neighbors(); track personId(person)) {
+          <button
+            type="button"
+            class="neighbor-item"
+            [class.neighbor-active]="currentRoom() === 'dm_' + personId(person)"
+            (click)="openNeighbor(person)"
+          >
+            <span class="neighbor-name"> {{ person.nombre }}</span>
+            @if (unreadFor('dm_' + personId(person)) > 0) {
+              <span class="neighbor-unread">{{ unreadFor('dm_' + personId(person)) }}</span>
+            }
+          </button>
+        }
+      </aside>
+    } @else {
+      <div class="room-tabs">
         <button
           type="button"
           class="room-tab"
-          [class.room-tab-active]="currentRoom() === room.id"
-          (click)="onRoomChange(room.id)"
+          [class.room-tab-active]="currentRoom() === 'comunidad_general'"
+          (click)="onRoomChange('comunidad_general', '')"
         >
-          {{ room.label }}
+           Comunidad
         </button>
-      }
-    </div>
+        <button
+          type="button"
+          class="room-tab"
+          [class.room-tab-active]="currentRoom() === 'dm_' + myId()"
+          (click)="openAdminChat()"
+        >
+           Administración
+          @if (unreadFor('dm_' + myId()) > 0) {
+            ({{ unreadFor('dm_' + myId()) }})
+          }
+        </button>
+      </div>
+    }
+
+    <div class="chat-main">
     <!-- Messages Container -->
     <div class="chatbox-messages" #messagesScroll>
       @if (messages().length === 0) {
@@ -72,7 +114,7 @@
               >
                 <img [src]="msg.mediaUrl" alt="Foto compartida" class="chat-thumbnail" loading="lazy" />
                 <div class="media-hover-overlay">
-                  <span>🔍 Ver en grande</span>
+                  <span>Ver en grande</span>
                 </div>
               </div>
             }
@@ -86,7 +128,6 @@
               >
                 <video [src]="msg.mediaUrl" class="chat-video-preview" muted preload="metadata"></video>
                 <div class="video-play-overlay">
-                  <span class="play-icon">▶</span>
                   <span class="play-text">Ver video</span>
                 </div>
               </div>
@@ -108,20 +149,20 @@
           @if (pendingMedia()?.tipo === 'imagen') {
             <img [src]="pendingMedia()?.url" alt="Previsualización" class="pending-thumb" />
           } @else {
-            <div class="pending-video-icon">🎥 Video</div>
+            <div class="pending-video-icon">Video</div>
           }
         </div>
         <div class="pending-meta">
           <span class="pending-filename">{{ pendingMedia()?.name }}</span>
           <span class="pending-tag">Listo para enviar</span>
         </div>
-        <button (click)="cancelPendingMedia()" class="btn-cancel-media" title="Descartar archivo">✕</button>
+        <button (click)="cancelPendingMedia()" class="btn-cancel-media" title="Descartar archivo" aria-label="Descartar archivo"><span class="ui-close-icon" aria-hidden="true"></span></button>
       </div>
     }
 
     @if (uploadError()) {
       <div class="upload-error-banner">
-        ⚠️ {{ uploadError() }}
+         {{ uploadError() }}
       </div>
     }
 
@@ -145,7 +186,7 @@
             class="btn-attach"
             title="Adjuntar foto o video de herramienta"
           >
-            📎
+            Adjuntar
           </button>
 
           <input
@@ -163,7 +204,7 @@
             [disabled]="!newMessage.trim() && !pendingMedia()"
             title="Enviar mensaje"
           >
-            <span>➤</span>
+            Enviar
           </button>
         </form>
       } @else {
@@ -175,6 +216,8 @@
         </div>
       }
     </div>
+    </div>
+    </div>
   </div>
 }
 
@@ -185,16 +228,16 @@
       <!-- Lightbox Header -->
       <div class="lightbox-header">
         <div class="lightbox-author-info">
-          <span class="lightbox-author">👤 {{ activeLightbox()?.author }}</span>
+          <span class="lightbox-author"> {{ activeLightbox()?.author }}</span>
           @if (activeLightbox()?.time) {
             <span class="lightbox-time">{{ activeLightbox()?.time | date:'HH:mm' }}</span>
           }
         </div>
         <div class="lightbox-actions">
           <a [href]="activeLightbox()?.url" download="tool_library_media" target="_blank" class="btn-lightbox-download" title="Descargar archivo">
-            ⬇ Descargar
+             Descargar
           </a>
-          <button (click)="closeLightbox()" class="btn-lightbox-close" title="Cerrar (Esc)">✕</button>
+          <button (click)="closeLightbox()" class="btn-lightbox-close" title="Cerrar (Esc)" aria-label="Cerrar"><span class="ui-close-icon" aria-hidden="true"></span></button>
         </div>
       </div>
 

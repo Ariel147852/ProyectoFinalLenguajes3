@@ -1,0 +1,27 @@
+.layout {
+  --sidebar-width: 250px;
+  --mobile-header-height: 3.75rem;
+  --workspace-height: 100dvh;
+}
+
+.sidebar-collapsed { --sidebar-width: 4.75rem; }
+
+.page {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100dvh;
+  margin-inline-start: var(--sidebar-width);
+  transition: margin-inline-start 180ms ease;
+}
+
+main { flex: 1; }
+
+@media (max-width: 760px) {
+  .layout { --workspace-height: calc(100dvh - var(--mobile-header-height)); }
+
+  .page {
+    margin-inline-start: 0;
+    padding-block-start: var(--mobile-header-height);
+  }
+}

@@ -1,10 +1,14 @@
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DestroyRef } from '@angular/core';
 import { Component, OnInit, signal, ChangeDetectorRef, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { AdminService, AdminStats } from '../../../core/services/admin.service';
 import { PaymentService } from '../../../core/services/payment.service';
+import { ChatService } from '../../../core/services/chat.service';
 import { User } from '../../../core/models/user.model';
+import { Subscription } from 'rxjs';
 import { PaymentReceipt } from '../../../core/models/payment.model';
 
 @Component({
@@ -31,29 +35,41 @@ export class AdminDashboardComponent implements OnInit {
   rejectModalReceipt = signal<PaymentReceipt | null>(null);
   rejectReason = '';
 
+  private adminRequests = new Subscription();
+  private receiptsRequest?: Subscription;
+
   constructor(
+    private destroyRef: DestroyRef,
     private adminService: AdminService,
     private paymentService: PaymentService,
+    private chatService: ChatService,
     private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
     this.loadAdminData();
     this.loadReceipts();
+    this.chatService.changes('payments').pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.loadReceipts();
+      this.loadAdminData(false);
+    });
+    this.chatService.changes('users', 'tools', 'loans').pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadAdminData(false));
   }
 
-  loadAdminData(): void {
-    this.isLoading.set(true);
+  loadAdminData(showLoading = true): void {
+    if (showLoading) this.isLoading.set(true);
+    this.adminRequests.unsubscribe();
+    this.adminRequests = new Subscription();
 
-    this.adminService.getStats().subscribe({
+    this.adminRequests.add(this.adminService.getStats().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => {
         if (res.success && res.data) {
           this.stats.set(res.data);
         }
       }
-    });
+    }));
 
-    this.adminService.getUsers().subscribe({
+    this.adminRequests.add(this.adminService.getUsers().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => {
         this.isLoading.set(false);
         if (res.success && res.data) {
@@ -67,14 +83,15 @@ export class AdminDashboardComponent implements OnInit {
         this.actionType.set('error');
         this.cdr.markForCheck();
       }
-    });
+    }));
   }
 
   loadReceipts(filter?: string): void {
     const f = filter !== undefined ? filter : this.paymentFilter();
     this.paymentFilter.set(f);
 
-    this.paymentService.getTodosComprobantes(f).subscribe({
+    this.receiptsRequest?.unsubscribe();
+    this.receiptsRequest = this.paymentService.getTodosComprobantes(f).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => {
         if (res.success && res.data) {
           this.receipts.set(res.data);
@@ -82,6 +99,17 @@ export class AdminDashboardComponent implements OnInit {
         this.cdr.markForCheck();
       }
     });
+  }
+
+  personId(user: { id?: string; _id?: string } | string | null | undefined): string {
+    if (!user) return '';
+    if (typeof user === 'string') return user;
+    return user.id || user._id || '';
+  }
+
+  onChatWith(userId: string, nombre: string): void {
+    if (!userId) return;
+    this.chatService.openDirectChat(userId, nombre || 'Usuario');
   }
 
   onToggleStatus(user: User): void {

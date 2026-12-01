@@ -1,3 +1,4 @@
+import { notifyDataChanged } from '../config/socket';
 import { Request, Response, NextFunction } from 'express';
 import { User } from '../models/User';
 import { Tool } from '../models/Tool';
@@ -26,6 +27,7 @@ export const toggleUserStatus = async (req: Request, res: Response, next: NextFu
 
     user.activo = !user.activo;
     await user.save();
+    notifyDataChanged('users', { admins: true });
 
     ApiResponse.success({
       res,

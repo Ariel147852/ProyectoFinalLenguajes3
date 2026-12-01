@@ -1,5 +1,8 @@
 import {
   Component,
+  computed,
+  effect,
+  untracked,
   OnInit,
   OnDestroy,
   signal,
@@ -12,9 +15,11 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { ChatService } from '../../../core/services/chat.service';
+import { ChatService, directRoomId } from '../../../core/services/chat.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { AdminService } from '../../../core/services/admin.service';
 import { ChatMessage, ChatContentType } from '../../../core/models/chat.model';
+import { User } from '../../../core/models/user.model';
 
 export interface PendingMedia {
   tipo: 'imagen' | 'video';
@@ -47,13 +52,11 @@ export class ChatWidgetComponent implements OnInit, OnDestroy {
   newMessage = '';
   unreadCount = signal<number>(0);
 
-  // Canales y Salas Persona a Persona
+  // Canales: comunidad y chat privado con cada vecino (admin) o con administración
   currentRoom = signal<string>('comunidad_general');
-  contactRooms = [
-    { id: 'comunidad_general', label: '🌐 Comunidad General (#todos)' },
-    { id: 'dm_carlos_lucia', label: '👤 Carlos Mendoza ↔ Lucía Benítez (Privado)' },
-    { id: 'dm_soporte_admin', label: '👑 Chat Directo con Administrador (Privado)' }
-  ];
+  peerName = signal<string>('');
+  neighbors = signal<User[]>([]);
+  unreadByRoom = signal<Record<string, number>>({});
 
   // Multimedia adjunta pendiente de envío
   pendingMedia = signal<PendingMedia | null>(null);
@@ -62,18 +65,40 @@ export class ChatWidgetComponent implements OnInit, OnDestroy {
   // Vista en Pantalla Completa (Lightbox)
   activeLightbox = signal<LightboxData | null>(null);
 
+  private historyRequest?: Subscription;
+  private neighborsRequest?: Subscription;
   private subscriptions: Subscription = new Subscription();
 
   constructor(
     public chatService: ChatService,
     public authService: AuthService,
+    private adminService: AdminService,
     private cdr: ChangeDetectorRef
-  ) {}
+  ) {
+    const sessionId = computed(() => this.myId());
+    effect(() => {
+      const id = sessionId();
+      const isAdmin = this.authService.isAdmin();
+      this.historyRequest?.unsubscribe();
+      this.neighborsRequest?.unsubscribe();
+      this.isOpen.set(false);
+      this.currentRoom.set('comunidad_general');
+      this.peerName.set('');
+      this.messages.set([]);
+      this.neighbors.set([]);
+      this.unreadCount.set(0);
+      this.unreadByRoom.set({});
+      this.newMessage = '';
+      this.cancelPendingMedia();
+      this.closeLightbox();
+      untracked(() => {
+        if (id) this.loadHistory('comunidad_general');
+        if (isAdmin) this.loadNeighbors();
+      });
+    });
+  }
 
   ngOnInit(): void {
-    // 1. Cargar historial persistido desde MongoDB
-    this.loadHistory();
-
     // 2. Suscribirse a mensajes entrantes por WebSocket en tiempo real
     const msgSub = this.chatService.message$.subscribe((newMsg: ChatMessage) => {
       // Filtrar mensajes que correspondan a la sala activa actual
@@ -84,8 +109,13 @@ export class ChatWidgetComponent implements OnInit, OnDestroy {
         this.cdr.markForCheck();
       }
 
-      if (!this.isOpen()) {
+      const watching = this.isOpen() && msgRoom === this.currentRoom();
+      if (!watching) {
         this.unreadCount.update((c) => c + 1);
+        this.unreadByRoom.update((map) => ({
+          ...map,
+          [msgRoom]: (map[msgRoom] || 0) + 1
+        }));
       }
     });
 
@@ -94,21 +124,100 @@ export class ChatWidgetComponent implements OnInit, OnDestroy {
       this.cdr.markForCheck();
     });
 
+    const openSub = this.chatService.openDirect$.subscribe(({ userId, nombre }) => {
+      this.isOpen.set(true);
+      this.unreadCount.set(0);
+      if (this.authService.isAdmin()) this.loadNeighbors();
+      this.onRoomChange(directRoomId(userId), nombre);
+      this.cdr.markForCheck();
+    });
+
     this.subscriptions.add(msgSub);
     this.subscriptions.add(connSub);
+    this.subscriptions.add(openSub);
+    this.subscriptions.add(this.chatService.changes('users').subscribe(() => {
+      if (this.authService.isAdmin()) this.loadNeighbors();
+      if (this.authService.isAuthenticated()) this.loadHistory();
+    }));
+
   }
 
-  onRoomChange(newRoomId: string): void {
+  loadNeighbors(): void {
+    this.neighborsRequest?.unsubscribe();
+    this.neighborsRequest = this.adminService.getUsers().subscribe({
+      next: (res) => {
+        if (!res.success || !res.data) return;
+        const me = this.myId();
+        const list = res.data.filter((u) => this.personId(u) && this.personId(u) !== me);
+        this.neighbors.set(list);
+        list.forEach((u) => this.chatService.joinRoom(directRoomId(this.personId(u))));
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  personId(user: User | { id?: string; _id?: string }): string {
+    return user.id || (user as { _id?: string })._id || '';
+  }
+
+  myId(): string {
+    const user = this.authService.currentUser();
+    if (!user) return '';
+    return this.personId(user);
+  }
+
+  roomTitle(): string {
+    if (this.currentRoom() === 'comunidad_general') return 'Chat Vecinal';
+    if (this.peerName()) return this.peerName();
+    return 'Chat con administración';
+  }
+
+  unreadFor(roomId: string): number {
+    return this.unreadByRoom()[roomId] || 0;
+  }
+
+  onRoomChange(newRoomId: string, label?: string): void {
+    if (newRoomId !== this.currentRoom()) {
+      this.messages.set([]);
+      this.newMessage = '';
+      this.cancelPendingMedia();
+    }
     this.currentRoom.set(newRoomId);
+    if (label !== undefined) {
+      this.peerName.set(label);
+    } else if (newRoomId === 'comunidad_general') {
+      this.peerName.set('');
+    }
     this.chatService.joinRoom(newRoomId);
+    this.unreadByRoom.update((map) => {
+      if (!map[newRoomId]) return map;
+      const next = { ...map };
+      delete next[newRoomId];
+      return next;
+    });
     this.loadHistory(newRoomId);
   }
 
+  openNeighbor(user: User): void {
+    this.onRoomChange(directRoomId(this.personId(user)), user.nombre);
+  }
+
+  openAdminChat(): void {
+    const id = this.myId();
+    if (!id) return;
+    this.onRoomChange(directRoomId(id), 'Administración');
+  }
+
   loadHistory(sala: string = this.currentRoom()): void {
-    this.chatService.getHistory(sala).subscribe({
+    this.historyRequest?.unsubscribe();
+    this.historyRequest = this.chatService.getHistory(sala).subscribe({
       next: (res) => {
         if (res.success && res.data) {
-          this.messages.set(res.data);
+          const historyIds = new Set(res.data.map((msg) => msg._id));
+          this.messages.update((live) => [
+            ...res.data,
+            ...live.filter((msg) => !historyIds.has(msg._id))
+          ]);
           this.scrollToBottom();
           this.cdr.markForCheck();
         }
@@ -122,6 +231,7 @@ export class ChatWidgetComponent implements OnInit, OnDestroy {
 
     if (nextState) {
       this.unreadCount.set(0);
+      if (this.authService.isAdmin()) this.loadNeighbors();
       this.scrollToBottom();
     }
   }
@@ -182,15 +292,9 @@ export class ChatWidgetComponent implements OnInit, OnDestroy {
 
     if (!text && !media) return;
 
-    const user = this.authService.currentUser();
-    if (!user) return;
-
-    const targetUserId = user.id || (user as any)._id;
+    if (!this.authService.isAuthenticated() || !this.isConnected()) return;
 
     this.chatService.sendMessage({
-      usuarioId: targetUserId,
-      nombreUsuario: user.nombre,
-      rolUsuario: user.rol,
       mensaje: text,
       sala: this.currentRoom(),
       tipoContenido: media ? media.tipo : 'texto',
@@ -243,6 +347,8 @@ export class ChatWidgetComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.historyRequest?.unsubscribe();
+    this.neighborsRequest?.unsubscribe();
     this.subscriptions.unsubscribe();
   }
 }

@@ -1,7 +1,7 @@
 <div class="subscription-page-container">
   <!-- Header Section -->
   <div class="page-header">
-    <div class="header-badge">💳 Monetización y Membresías</div>
+    <div class="header-badge">Monetización y Membresías</div>
     <h1>Planes, Suscripciones y Métodos de Pago</h1>
     <p>
       Accede a la biblioteca comunitaria, comparte tus herramientas con vecinos y gestiona tus comprobantes de pago.
@@ -32,20 +32,20 @@
             </h3>
             <p class="status-sub">
               @if (sub.esAdmin) {
-                <span>👑 Cuenta de Administrador (Publicaciones Ilimitadas y Acceso Total)</span>
+                <span>Cuenta de Administrador (Publicaciones Ilimitadas y Acceso Total)</span>
               } @else if (sub.estadoSuscripcion === 'activa') {
                 <span>Válida hasta el {{ sub.fechaFinSuscripcion | date:'longDate' }} ({{ sub.diasRestantes }} días restantes)</span>
               } @else {
-                <span class="text-warning">⚠️ No tienes una suscripción activa. Suscríbete para poder publicar herramientas.</span>
+                <span class="text-warning">No tienes una suscripción activa. Suscríbete para poder publicar herramientas.</span>
               }
             </p>
           </div>
         </div>
         <div class="status-action-pill">
           @if (sub.puedePublicar) {
-            <span class="badge badge-success">✓ Habilitado para publicar</span>
+            <span class="badge badge-success">Habilitado para publicar</span>
           } @else {
-            <span class="badge badge-warning">⛔ Publicación pausada</span>
+            <span class="badge badge-warning">Publicación pausada</span>
           }
         </div>
       </div>
@@ -82,7 +82,7 @@
     <!-- Plan Mensual Card -->
     <div class="plan-card featured-plan">
       <div class="plan-badge">Plan Recomendado</div>
-      <div class="plan-icon">📦</div>
+
       <h2 class="plan-name">Suscripción Mensual</h2>
       <div class="plan-price">
         <span class="currency">$</span>
@@ -92,11 +92,11 @@
       </div>
       <p class="plan-desc">La tarifa comunitaria estándar para mantener la plataforma y compartir en tu barrio.</p>
       <ul class="plan-features">
-        <li><span>✓</span> Publica hasta <strong>5 herramientas</strong> activas</li>
-        <li><span>✓</span> Solicita y presta herramientas sin límites</li>
-        <li><span>✓</span> Acceso al chatbox comunitario en tiempo real</li>
-        <li><span>✓</span> Soporte y mediación vecinal directa</li>
-        <li><span>✓</span> Válido por 30 días continuos</li>
+        <li><span></span>Publica hasta <strong>5 herramientas</strong>activas</li>
+        <li><span></span>Solicita y presta herramientas sin límites</li>
+        <li><span></span>Acceso al chatbox comunitario en tiempo real</li>
+        <li><span></span>Soporte y mediación vecinal directa</li>
+        <li><span></span>Válido por 30 días continuos</li>
       </ul>
       <button
         type="button"
@@ -104,14 +104,14 @@
         class="btn btn-plan"
         [class.btn-plan-selected]="tipoPago === 'suscripcion_mensual'"
       >
-        {{ tipoPago === 'suscripcion_mensual' ? '✓ Seleccionado para Pago' : 'Elegir Suscripción ($5)' }}
+        {{ tipoPago === 'suscripcion_mensual' ? 'Seleccionado para Pago' : 'Elegir Suscripción ($5)' }}
       </button>
     </div>
 
     <!-- Herramientas Extras Card -->
     <div class="plan-card">
       <div class="plan-badge badge-secondary">Para Coleccionistas</div>
-      <div class="plan-icon">⚡</div>
+
       <h2 class="plan-name">Herramientas Extras</h2>
       <div class="plan-price">
         <span class="currency">$</span>
@@ -121,10 +121,10 @@
       </div>
       <p class="plan-desc">¿Tienes más de 5 herramientas que quieras compartir con tus vecinos? Añade cupos adicionales.</p>
       <ul class="plan-features">
-        <li><span>✓</span> Incrementa tu límite sobre las 5 base</li>
-        <li><span>✓</span> <strong>Solo $0.50 USD</strong> por cada herramienta adicional</li>
-        <li><span>✓</span> Pago único por cupo durante tu ciclo activo</li>
-        <li><span>✓</span> Flexibilidad para prestar todo tu taller</li>
+        <li><span></span>Incrementa tu límite sobre las 5 base</li>
+        <li><span></span> <strong>Solo $0.50 USD</strong>por cada herramienta adicional</li>
+        <li><span></span>Pago único por cupo durante tu ciclo activo</li>
+        <li><span></span>Flexibilidad para prestar todo tu taller</li>
       </ul>
       <button
         type="button"
@@ -132,7 +132,7 @@
         class="btn btn-plan"
         [class.btn-plan-selected]="tipoPago === 'herramientas_extras'"
       >
-        {{ tipoPago === 'herramientas_extras' ? '✓ Seleccionado para Pago' : 'Elegir Cupos Extras ($0.50 c/u)' }}
+        {{ tipoPago === 'herramientas_extras' ? 'Seleccionado para Pago' : 'Elegir Cupos Extras ($0.50 c/u)' }}
       </button>
     </div>
   </div>
@@ -142,7 +142,7 @@
     <!-- Official Platform Account Card -->
     <div class="bank-card">
       <div class="bank-card-header">
-        <span class="bank-icon">🏛️</span>
+
         <div>
           <h3>Cuentas Oficiales de ToolLibrary</h3>
           <p>Transfiere o paga con DeUna a la plataforma y sube tu comprobante:</p>
@@ -157,7 +157,7 @@
           [class.tab-btn-active]="metodoPlataforma === 'deuna'"
           (click)="metodoPlataforma = 'deuna'"
         >
-          📲 DeUna (Código QR)
+           DeUna (Código QR)
         </button>
         <button
           type="button"
@@ -165,7 +165,7 @@
           [class.tab-btn-active]="metodoPlataforma === 'transferencia'"
           (click)="metodoPlataforma = 'transferencia'"
         >
-          🏦 Transferencia Bancaria
+           Transferencia Bancaria
         </button>
       </div>
 
@@ -176,7 +176,7 @@
               @if (b.qrDeUnaUrl) {
                 <img [src]="b.qrDeUnaUrl" alt="QR DeUna ToolLibrary Oficial" class="deuna-platform-qr" />
               }
-              <div class="deuna-scan-tag">⚡ Escanea desde la App DeUna</div>
+              <div class="deuna-scan-tag">Escanea desde la App DeUna</div>
             </div>
             <div class="deuna-info-rows">
               <div class="bank-row">
@@ -195,9 +195,9 @@
 
             <button (click)="copyDeUnaInfo()" class="btn btn-outline btn-copy-bank" type="button">
               @if (copiedNotice() && copiedType() === 'deuna') {
-                <span>✓ ¡Datos de DeUna copiados!</span>
+                <span> ¡Datos de DeUna copiados!</span>
               } @else {
-                <span>📲 Copiar Celular DeUna ({{ b.telefonoDeUna || '0998765432' }})</span>
+                <span>Copiar Celular DeUna ({{ b.telefonoDeUna || '0998765432' }})</span>
               }
             </button>
           </div>
@@ -231,9 +231,9 @@
 
           <button (click)="copyBankInfo()" class="btn btn-outline btn-copy-bank" type="button">
             @if (copiedNotice() && copiedType() === 'banco') {
-              <span>✓ ¡Datos bancarios copiados!</span>
+              <span> ¡Datos bancarios copiados!</span>
             } @else {
-              <span>📋 Copiar Datos Bancarios</span>
+              <span>Copiar Datos Bancarios</span>
             }
           </button>
         }
@@ -241,7 +241,7 @@
 
       <div class="bank-instructions-note">
         <p>
-          ℹ️ <strong>Verificación por Administrador:</strong> Tras pagar los ${{ totalPagar.toFixed(2) }}, adjunta la captura o voucher en el formulario. El administrador validará el comprobante para activar tus beneficios.
+          <strong>Verificación por Administrador:</strong> Tras pagar los ${{ totalPagar.toFixed(2) }}, adjunta la captura o voucher en el formulario. El administrador validará el comprobante para activar tus beneficios.
         </p>
       </div>
     </div>
@@ -249,7 +249,7 @@
     <!-- Receipt Upload Form Card -->
     <div class="form-card">
       <div class="form-card-header">
-        <span class="form-icon">📤</span>
+
         <div>
           <h3>Enviar Comprobante de Pago</h3>
           <p>Sube la captura o voucher de tu transferencia para verificación.</p>
@@ -363,7 +363,7 @@
                 (change)="onFileSelected($event)"
               />
               <label for="comprobanteFileInput" class="file-drop-label">
-                <span class="file-icon">📁</span>
+
                 <span class="file-text">Selecciona la imagen o captura de tu comprobante</span>
                 <span class="file-hint">Formatos: PNG, JPG, JPEG, WEBP (Máx. 8 MB)</span>
               </label>
@@ -374,7 +374,7 @@
               <div class="file-preview-info">
                 <span class="file-name">{{ comprobanteFileName || 'comprobante_transferencia.png' }}</span>
                 <button type="button" (click)="removeSelectedFile()" class="btn-remove-file">
-                  ✕ Cambiar imagen
+                   Cambiar imagen
                 </button>
               </div>
             </div>
@@ -401,9 +401,9 @@
           [disabled]="isSubmitting() || !numeroComprobante || !comprobanteUrl"
         >
           @if (isSubmitting()) {
-            <span>⏳ Enviando Comprobante...</span>
+            <span>Enviando Comprobante...</span>
           } @else {
-            <span>🚀 Enviar Comprobante para Verificación (${{ totalPagar.toFixed(2) }} USD)</span>
+            <span>Enviar Comprobante para Verificación (${{ totalPagar.toFixed(2) }} USD)</span>
           }
         </button>
       </form>
@@ -454,16 +454,16 @@
                 </td>
                 <td>
                   <button type="button" (click)="openReceiptModal(pago)" class="btn btn-sm btn-outline btn-view-receipt">
-                    🔍 Ver Voucher
+                     Ver Voucher
                   </button>
                 </td>
                 <td>
                   @if (pago.estado === 'pendiente') {
-                    <span class="badge badge-warning">🟡 En Revisión</span>
+                    <span class="badge badge-warning">En Revisión</span>
                   } @else if (pago.estado === 'aprobado') {
-                    <span class="badge badge-success">🟢 Aprobado</span>
+                    <span class="badge badge-success">Aprobado</span>
                   } @else {
-                    <span class="badge badge-error">🔴 Rechazado</span>
+                    <span class="badge badge-error">Rechazado</span>
                   }
                 </td>
                 <td>
@@ -493,14 +493,14 @@
           <h3>Comprobante #{{ modal.numeroComprobante }}</h3>
           <p>{{ modal.bancoOrigen }} - ${{ modal.monto.toFixed(2) }} USD ({{ modal.createdAt | date:'medium' }})</p>
         </div>
-        <button (click)="closeReceiptModal()" class="btn-close-modal">✕</button>
+        <button (click)="closeReceiptModal()" class="btn-close-modal" aria-label="Cerrar"><span class="ui-close-icon" aria-hidden="true"></span></button>
       </div>
       <div class="modal-body">
         <img [src]="modal.comprobanteUrl" alt="Comprobante en detalle" class="full-receipt-image" />
       </div>
       <div class="modal-footer">
         <a [href]="modal.comprobanteUrl" download="comprobante" target="_blank" class="btn btn-outline btn-sm">
-          ⬇ Descargar Comprobante
+           Descargar Comprobante
         </a>
         <button (click)="closeReceiptModal()" class="btn btn-primary btn-sm">
           Cerrar

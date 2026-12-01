@@ -72,8 +72,8 @@
   --radius-xs: 0.35rem;
   --radius-sm: 0.5rem;
   --radius-md: 0.75rem;
-  --radius-lg: 1.15rem;
-  --radius-xl: 1.6rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.125rem;
   --radius-pill: 9999px;
 }
 
@@ -112,7 +112,7 @@ h1, h2, h3, h4, h5, h6 {
   letter-spacing: -0.025em;
 }
 
-h1 { font-size: 2.25rem; font-weight: 800; }
+h1 { font-size: clamp(1.75rem, 1.25rem + 2vw, 2.35rem); font-weight: 800; }
 h2 { font-size: 1.75rem; font-weight: 700; }
 h3 { font-size: 1.35rem; font-weight: 700; }
 h4 { font-size: 1.15rem; font-weight: 600; }
@@ -152,7 +152,8 @@ button, input, select, textarea {
    ================================================================ */
 
 .btn {
-  padding: 0.65rem 1.25rem;
+  min-height: 2.5rem;
+  padding: 0.625rem 1rem;
   border-radius: var(--radius-md);
   font-family: var(--font-body);
   font-weight: 600;
@@ -171,7 +172,7 @@ button, input, select, textarea {
 }
 
 .btn:active {
-  transform: translateY(1px) scale(0.98);
+  transform: translateY(1px);
 }
 
 .btn:disabled {
@@ -484,4 +485,82 @@ input:required,
 select:required,
 textarea:required {
   box-shadow: none !important;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--primary-hover);
+  outline-offset: 3px;
+}
+
+.table-responsive {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Shared control icons */
+.ui-close-icon {
+  position: relative;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: middle;
+  pointer-events: none;
+}
+
+.ui-close-icon::before,
+.ui-close-icon::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 1px);
+  left: 0;
+  width: 100%;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+
+.ui-close-icon::after { transform: rotate(-45deg); }
+
+.ui-search-icon {
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.ui-search-icon::after {
+  content: "";
+  position: absolute;
+  top: calc(100% - 1px);
+  left: calc(100% - 2px);
+  width: 0.36rem;
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+  transform: rotate(45deg);
+  transform-origin: left;
+}
+
+.ui-pin-center {
+  width: 0.65rem;
+  height: 0.65rem;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+
+.btn {
+  letter-spacing: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease,
+    color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }

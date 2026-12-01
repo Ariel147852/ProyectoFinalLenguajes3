@@ -25,6 +25,10 @@ export interface User {
   createdAt?: string;
 }
 
+export type Profile = User;
+
+export type ProfileChanges = Partial<Pick<User, 'nombre' | 'email' | 'telefono' | 'direccionZona'>>;
+
 export interface AuthResponse {
   token: string;
   user: User;

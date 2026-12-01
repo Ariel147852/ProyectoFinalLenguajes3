@@ -1,19 +1,19 @@
 .map-page-container {
   display: flex;
-  height: calc(100vh - 65px);
+  height: var(--workspace-height, 100dvh);
   position: relative;
   overflow: hidden;
 }
 
 @media (max-width: 850px) {
   .map-page-container {
-    flex-direction: column-reverse;
-    height: auto;
+    flex-direction: column;
   }
 }
 
 .map-sidebar {
-  width: 380px;
+  flex: 0 0 clamp(15rem, 30%, 23.75rem);
+  min-width: 0;
   background: white;
   border-right: 1px solid #e2e8f0;
   display: flex;
@@ -25,7 +25,10 @@
 @media (max-width: 850px) {
   .map-sidebar {
     width: 100%;
-    max-height: 400px;
+    flex: 0 1 auto;
+    max-height: 45%;
+    border-right: 0;
+    border-bottom: 1px solid var(--border-color);
   }
 }
 
@@ -118,14 +121,9 @@
 }
 
 .map-canvas-wrapper {
-  flex: 1;
-  height: 100%;
-}
-
-@media (max-width: 850px) {
-  .map-canvas-wrapper {
-    height: 450px;
-  }
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
 }
 
 .map-element {

@@ -3,6 +3,8 @@ import {
   register,
   login,
   getProfile,
+  getSession,
+  updateProfile,
   getDatosFinancieros,
   updateDatosFinancieros,
   sendVerificationCode,
@@ -16,7 +18,9 @@ router.post('/send-verification-code', sendVerificationCode);
 router.post('/verify-code', verifyCode);
 router.post('/register', register);
 router.post('/login', login);
+router.get('/session', authenticateJWT, getSession);
 router.get('/profile', authenticateJWT, getProfile);
+router.patch('/profile', authenticateJWT, updateProfile);
 router.get('/datos-financieros', authenticateJWT, getDatosFinancieros);
 router.put('/datos-financieros', authenticateJWT, updateDatosFinancieros);
 

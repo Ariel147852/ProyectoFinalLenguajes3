@@ -1,3 +1,6 @@
+import { ChatService } from '../../../core/services/chat.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DestroyRef } from '@angular/core';
 import { Component, OnInit, AfterViewInit, OnDestroy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -35,16 +38,18 @@ export class ToolFormComponent implements OnInit, AfterViewInit, OnDestroy {
   private marker: L.Marker | null = null;
 
   categories = [
-    { id: 'electricas', label: '⚡ Eléctricas' },
-    { id: 'manuales', label: '🔨 Manuales' },
-    { id: 'jardineria', label: '🌱 Jardinería' },
-    { id: 'construccion', label: '🧱 Construcción' },
-    { id: 'fontaneria', label: '🔧 Fontanería' },
-    { id: 'pintura', label: '🎨 Pintura' },
-    { id: 'otros', label: '📦 Otros' }
+    { id: 'electricas', label: 'Eléctricas' },
+    { id: 'manuales', label: 'Manuales' },
+    { id: 'jardineria', label: 'Jardinería' },
+    { id: 'construccion', label: 'Construcción' },
+    { id: 'fontaneria', label: 'Fontanería' },
+    { id: 'pintura', label: 'Pintura' },
+    { id: 'otros', label: 'Otros' }
   ];
 
   constructor(
+    private destroyRef: DestroyRef,
+    private chatService: ChatService,
     private toolService: ToolService,
     private paymentService: PaymentService,
     private router: Router
@@ -52,6 +57,7 @@ export class ToolFormComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit(): void {
     this.checkSubscription();
+    this.chatService.changes('subscription').pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.checkSubscription());
   }
 
   checkSubscription(): void {
@@ -78,9 +84,7 @@ export class ToolFormComponent implements OnInit, AfterViewInit, OnDestroy {
     return L.divIcon({
       className: 'custom-tool-pin-wrapper',
       html: `
-        <div class="tool-map-pin">
-          <div class="tool-map-pin-inner">📍</div>
-        </div>
+        <div class="tool-map-pin"><div class="ui-pin-center"></div></div>
       `,
       iconSize: [38, 38],
       iconAnchor: [19, 38]

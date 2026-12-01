@@ -274,3 +274,13 @@
   color: #64748b;
   margin-bottom: 1.5rem;
 }
+
+.tool-card { min-width: 0; }
+.tool-content { min-width: 0; }
+.tool-title { overflow-wrap: anywhere; }
+.tool-footer { flex-wrap: wrap; gap: 0.5rem; }
+
+@media (max-width: 600px) {
+  .catalog-container { padding: 1.25rem 0.875rem; }
+  .tools-grid { grid-template-columns: minmax(0, 1fr); }
+}

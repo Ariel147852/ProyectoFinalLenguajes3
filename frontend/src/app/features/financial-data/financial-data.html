@@ -1,6 +1,6 @@
 <div class="financial-page-container">
   <div class="financial-header">
-    <div class="header-badge">📥 Módulo de Cobros (Prestamista)</div>
+    <div class="header-badge">Módulo de Cobros (Prestamista)</div>
     <h1>Mis Datos de Cobro y Código QR DeUna</h1>
     <p>
       Configura tu cuenta bancaria y tu Código QR DeUna para recibir los pagos de los préstamos de tus herramientas. El prestatario verá esta información durante el reloj de 15 minutos para transferirte directamente.
@@ -21,7 +21,7 @@
     <!-- Form Card -->
     <div class="financial-form-card">
       <div class="card-header">
-        <span class="header-icon">🏦</span>
+
         <div>
           <h3>Cuenta Bancaria para Transferencias</h3>
           <p>Datos donde recibirás depósitos o transferencias interbancarias</p>
@@ -100,7 +100,7 @@
           @if (isSaving()) {
             <span>Guardando Cambios...</span>
           } @else {
-            <span>💾 Guardar Datos Financieros</span>
+            <span>Guardar Datos Financieros</span>
           }
         </button>
       </form>
@@ -109,7 +109,7 @@
     <!-- QR DeUna Card -->
     <div class="qr-upload-card">
       <div class="card-header">
-        <span class="header-icon">📲</span>
+
         <div>
           <h3>Código QR DeUna</h3>
           <p>Facilita cobros al instante escaneando desde la app DeUna</p>
@@ -120,9 +120,9 @@
         @if (qrDeUnaUrl) {
           <div class="qr-preview-wrapper">
             <img [src]="qrDeUnaUrl" alt="Código QR DeUna" class="qr-image-display" />
-            <div class="qr-status-pill">✓ Código QR DeUna Activo</div>
+            <div class="qr-status-pill">Código QR DeUna Activo</div>
             <button type="button" (click)="removeQr()" class="btn btn-outline btn-sm btn-change-qr">
-              ✕ Cambiar Código QR
+               Cambiar Código QR
             </button>
           </div>
         } @else {
@@ -135,7 +135,7 @@
               (change)="onQrSelected($event)"
             />
             <label for="qrFileInput" class="qr-dropzone-label">
-              <span class="qr-big-icon">🔳</span>
+              <span class="qr-big-icon">QR</span>
               <span class="qr-drop-title">Subir Imagen de tu QR DeUna</span>
               <span class="qr-drop-hint">Descarga tu QR desde la app DeUna y súbelo aquí (PNG o JPG)</span>
               <span class="btn btn-sm btn-outline mt-2">Seleccionar Imagen</span>
@@ -144,7 +144,7 @@
         }
 
         <div class="deuna-info-banner">
-          <span class="deuna-brand-tag">⚡ DeUna Ecuador</span>
+          <span class="deuna-brand-tag">DeUna Ecuador</span>
           <p>
             Al tener tu QR DeUna configurado, cada vez que un vecino te pida una herramienta, el sistema le mostrará tu QR con un <strong>reloj de 15 minutos</strong> para que realice el pago y suba su comprobante.
           </p>
@@ -156,7 +156,7 @@
   <!-- Live Preview for the Borrower -->
   <div class="live-preview-section">
     <div class="preview-header">
-      <span class="preview-badge">👁️ Simulación en Vivo</span>
+      <span class="preview-badge">Simulación en Vivo</span>
       <h2>Así verá el prestatario tus datos al momento de pagarte:</h2>
       <p>Cuando un vecino reserve una herramienta tuya, se abrirá el modal de pago con tu información en este formato:</p>
     </div>
@@ -164,7 +164,7 @@
     <div class="preview-card-wrapper">
       <div class="preview-modal-simulation">
         <div class="sim-header">
-          <span class="sim-pill">⏳ Reloj Activo (15:00 min)</span>
+          <span class="sim-pill">Reloj Activo (15:00 min)</span>
           <h4>Pagar a: {{ titular || 'Tu Nombre' }}</h4>
         </div>
 
@@ -172,10 +172,10 @@
           <div class="sim-qr-box">
             @if (qrDeUnaUrl) {
               <img [src]="qrDeUnaUrl" alt="QR Vista Previa" class="sim-qr-img" />
-              <span class="sim-qr-label">📲 QR DeUna Listo para Escanear</span>
+              <span class="sim-qr-label">QR DeUna Listo para Escanear</span>
             } @else {
               <div class="sim-qr-placeholder">
-                <span class="placeholder-icon">🔳</span>
+                <span class="placeholder-icon">QR</span>
                 <p>Sin Código QR DeUna cargado aún</p>
               </div>
             }

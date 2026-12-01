@@ -1,3 +1,7 @@
+import { ChatService } from '../../../core/services/chat.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
+import { DestroyRef } from '@angular/core';
 import { Component, AfterViewInit, OnDestroy, signal, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -24,6 +28,8 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   isLoading = signal<boolean>(false);
   statusMessage = signal<string>('Obteniendo tu ubicación para buscar herramientas cercanas...');
 
+  private nearbyRequest?: Subscription;
+  private resizeObserver?: ResizeObserver;
   private map: L.Map | null = null;
   private userMarker: L.Marker | null = null;
   private radiusCircle: L.Circle | null = null;
@@ -31,27 +37,36 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
 
   categories = [
     { id: 'todas', label: 'Todas' },
-    { id: 'electricas', label: '⚡ Eléctricas' },
-    { id: 'manuales', label: '🔨 Manuales' },
-    { id: 'jardineria', label: '🌱 Jardinería' },
-    { id: 'construccion', label: '🧱 Construcción' },
-    { id: 'fontaneria', label: '🔧 Fontanería' },
-    { id: 'pintura', label: '🎨 Pintura' }
+    { id: 'electricas', label: 'Eléctricas' },
+    { id: 'manuales', label: 'Manuales' },
+    { id: 'jardineria', label: 'Jardinería' },
+    { id: 'construccion', label: 'Construcción' },
+    { id: 'fontaneria', label: 'Fontanería' },
+    { id: 'pintura', label: 'Pintura' }
   ];
 
   constructor(
+    private destroyRef: DestroyRef,
+    private chatService: ChatService,
     private toolService: ToolService,
     private cdr: ChangeDetectorRef
   ) {}
 
   ngAfterViewInit(): void {
     this.initMap();
+    if (this.map) {
+      this.resizeObserver = new ResizeObserver(() => this.map?.invalidateSize({ pan: false }));
+      this.resizeObserver.observe(this.map.getContainer());
+    }
     this.detectUserLocation();
+    this.chatService.changes('tools').pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadNearbyTools(false));
   }
 
   ngOnDestroy(): void {
+    this.resizeObserver?.disconnect();
     if (this.map) {
       this.map.remove();
+      this.map = null;
     }
   }
 
@@ -123,30 +138,19 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  private getCategoryIcon(cat: string): string {
-    const map: Record<string, string> = {
-      electricas: '⚡',
-      manuales: '🔨',
-      jardineria: '🌱',
-      construccion: '🧱',
-      fontaneria: '🔧',
-      pintura: '🎨',
-      otros: '📦'
-    };
-    return map[cat] || '🛠️';
-  }
+  loadNearbyTools(showLoading = true): void {
+    if (showLoading) this.isLoading.set(true);
+    this.nearbyRequest?.unsubscribe();
 
-  loadNearbyTools(): void {
-    this.isLoading.set(true);
-    this.toolsLayerGroup.clearLayers();
-
-    this.toolService
+    this.nearbyRequest = this.toolService
       .getNearbyTools(this.userLat, this.userLng, this.radiusKm, this.selectedCategory)
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
           this.isLoading.set(false);
           if (res.success && res.data) {
             this.tools.set(res.data);
+            this.toolsLayerGroup.clearLayers();
             this.renderToolMarkers();
           }
           this.cdr.markForCheck();
@@ -163,14 +167,11 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
 
     this.tools().forEach((tool) => {
       const [lng, lat] = tool.ubicacion.coordinates;
-      const emoji = this.getCategoryIcon(tool.categoria);
 
       const customPin = L.divIcon({
         className: 'custom-tool-pin-wrapper',
         html: `
-          <div class="tool-map-pin">
-            <div class="tool-map-pin-inner">${emoji}</div>
-          </div>
+          <div class="tool-map-pin"><div class="ui-pin-center"></div></div>
         `,
         iconSize: [38, 38],
         iconAnchor: [19, 38],
@@ -182,10 +183,10 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       const popupContent = `
         <div style="font-family: inherit; min-width: 210px; padding: 4px;">
           <span style="font-size: 11px; font-weight: 800; color: #b45309; text-transform: uppercase;">
-            ${emoji} ${tool.categoria}
+            ${tool.categoria}
           </span>
           <h4 style="margin: 4px 0 6px; font-size: 14px; font-weight: 700; color: #0f172a;">${tool.nombre}</h4>
-          <p style="margin: 0 0 8px; font-size: 12px; color: #64748b;">📍 ${tool.direccionZona}</p>
+          <p style="margin: 0 0 8px; font-size: 12px; color: #64748b;"> ${tool.direccionZona}</p>
           <div style="border-top: 1px solid #f1f5f9; padding-top: 8px;">
             <a href="/tools/${tool._id}" style="display: block; text-align: center; padding: 6px 12px; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; text-decoration: none; border-radius: 6px; font-size: 12px; font-weight: 700;">
               Ver y Reservar

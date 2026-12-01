@@ -1,3 +1,4 @@
+import { notifyDataChanged } from '../config/socket';
 import { Request, Response, NextFunction } from 'express';
 import { Tool, ToolCategory } from '../models/Tool';
 import { Loan } from '../models/Loan';
@@ -248,6 +249,9 @@ export const createTool = async (req: AuthenticatedRequest, res: Response, next:
       maxDiasPrestamo: Number(maxDiasPrestamo) || 7
     });
 
+    notifyDataChanged('tools');
+    notifyDataChanged('subscription', { users: [String(tool.propietarioId)] });
+
     ApiResponse.created({
       res,
       message: 'Herramienta publicada exitosamente',
@@ -325,6 +329,8 @@ export const updateTool = async (req: AuthenticatedRequest, res: Response, next:
     }
 
     await tool.save();
+    notifyDataChanged('tools');
+    notifyDataChanged('subscription', { users: [String(tool.propietarioId)] });
 
     ApiResponse.success({
       res,
@@ -354,6 +360,8 @@ export const deleteTool = async (req: AuthenticatedRequest, res: Response, next:
     // Baja lógica
     tool.activa = false;
     await tool.save();
+    notifyDataChanged('tools');
+    notifyDataChanged('subscription', { users: [String(tool.propietarioId)] });
 
     ApiResponse.success({
       res,

@@ -11,7 +11,7 @@ import { RouterModule } from '@angular/router';
         <div class="footer-grid">
           <div class="footer-col brand-col">
             <div class="footer-brand">
-              <span class="footer-logo">⚡</span>
+              <span class="footer-logo" aria-hidden="true">TL</span>
               <h4>Tool<strong>Library</strong></h4>
             </div>
             <p class="brand-desc">
@@ -46,7 +46,7 @@ import { RouterModule } from '@angular/router';
 
         <div class="footer-bottom">
           <p>© 2026 Tool Library. Desarrollado con arquitectura MVC limpia para Lenguajes de Programación III.</p>
-          <span class="green-initiative">🌱 Iniciativa de Economía Circular y Residuos Cero</span>
+          <span class="green-initiative">Iniciativa de Economía Circular y Residuos Cero</span>
         </div>
       </div>
     </footer>

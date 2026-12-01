@@ -1,3 +1,4 @@
+import { notifyDataChanged } from '../config/socket';
 import { Request, Response, NextFunction } from 'express';
 import { PaymentReceipt } from '../models/PaymentReceipt';
 import { User } from '../models/User';
@@ -196,6 +197,8 @@ export const crearComprobantePago = async (
       notas: notas ? notas.trim() : ''
     });
 
+    notifyDataChanged('payments', { admins: true, users: [String(nuevoPago.usuarioId)] });
+
     ApiResponse.created({
       res,
       message: 'Comprobante de pago enviado exitosamente. Será revisado por un administrador.',
@@ -314,6 +317,8 @@ export const verificarComprobante = async (
       }
 
       await comprobante.save();
+      notifyDataChanged('payments', { admins: true, users: [String(comprobante.usuarioId)] });
+      notifyDataChanged('subscription', { users: [String(comprobante.usuarioId)] });
 
       ApiResponse.success({
         res,
@@ -331,6 +336,7 @@ export const verificarComprobante = async (
       comprobante.motivoRechazo = motivoRechazo || 'Comprobante no válido o no reflejado en la cuenta bancaria';
 
       await comprobante.save();
+      notifyDataChanged('payments', { admins: true, users: [String(comprobante.usuarioId)] });
 
       ApiResponse.success({
         res,

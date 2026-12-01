@@ -1,9 +1,13 @@
+import { ChatService } from '../../core/services/chat.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DestroyRef } from '@angular/core';
 import { Component, OnInit, signal, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { PaymentService } from '../../core/services/payment.service';
 import { AuthService } from '../../core/services/auth.service';
+import { Subscription } from 'rxjs';
 import { BankDetails, PaymentReceipt, SubscriptionStatus } from '../../core/models/payment.model';
 
 @Component({
@@ -52,18 +56,22 @@ export class SubscriptionComponent implements OnInit {
     'Otro Banco o Cooperativa'
   ];
 
+  private paymentRequests = new Subscription();
+
   constructor(
+    private destroyRef: DestroyRef,
+    private chatService: ChatService,
     public authService: AuthService,
     private paymentService: PaymentService
   ) {}
 
   ngOnInit(): void {
     this.loadAllData();
+    this.chatService.changes('payments', 'subscription').pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadPaymentData(false));
   }
 
   loadAllData(): void {
-    this.isLoading.set(true);
-
+    this.loadPaymentData();
     this.paymentService.getDatosBancarios().subscribe({
       next: (res) => {
         if (res.success && res.data) {
@@ -72,15 +80,21 @@ export class SubscriptionComponent implements OnInit {
       }
     });
 
-    this.paymentService.getMiEstadoSuscripcion().subscribe({
+  }
+
+  private loadPaymentData(showLoading = true): void {
+    if (showLoading) this.isLoading.set(true);
+    this.paymentRequests.unsubscribe();
+    this.paymentRequests = new Subscription();
+    this.paymentRequests.add(this.paymentService.getMiEstadoSuscripcion().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => {
         if (res.success && res.data) {
           this.subStatus.set(res.data);
         }
       }
-    });
+    }));
 
-    this.paymentService.getMisPagos().subscribe({
+    this.paymentRequests.add(this.paymentService.getMisPagos().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => {
         this.isLoading.set(false);
         if (res.success && res.data) {
@@ -90,7 +104,7 @@ export class SubscriptionComponent implements OnInit {
       error: () => {
         this.isLoading.set(false);
       }
-    });
+    }));
   }
 
   get totalPagar(): number {

@@ -904,3 +904,17 @@
   border-top: 1px solid #e2e8f0;
 }
 
+.receipts-table tbody tr:last-child td { border-bottom: 0; }
+.receipts-table th { white-space: nowrap; }
+.stat-number, .total-amount { font-variant-numeric: tabular-nums; }
+.receipt-modal-container { max-height: calc(100dvh - 2rem); overflow: auto; }
+
+@media (max-width: 600px) {
+  .subscription-page-container { padding: 1.25rem 0.875rem 5rem; }
+  .payment-action-section, .plans-grid { grid-template-columns: minmax(0, 1fr); }
+  .form-card, .status-summary-card, .plan-card { padding: 1rem; }
+  .status-header, .limits-breakdown, .history-header { flex-wrap: wrap; gap: 0.75rem; }
+  .limit-stat-divider { display: none; }
+  .payment-type-toggle { grid-template-columns: minmax(0, 1fr); }
+  .receipts-table { min-width: 40rem; }
+}

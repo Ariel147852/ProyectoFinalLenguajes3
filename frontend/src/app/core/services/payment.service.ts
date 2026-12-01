@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../api-endpoints';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -8,7 +9,7 @@ import { BankDetails, PaymentReceipt, SubscriptionStatus } from '../models/payme
   providedIn: 'root'
 })
 export class PaymentService {
-  private readonly apiUrl = `http://${window.location.hostname}:5000/api/v1/payments`;
+  private readonly apiUrl = `${API_BASE_URL}/payments`;
 
   constructor(private http: HttpClient) {}
 

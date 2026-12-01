@@ -33,19 +33,19 @@
 
           <div class="specs-grid">
             <div class="spec-item">
-              <span class="spec-label">📍 Zona / Barrio de Retiro</span>
+              <span class="spec-label">Zona / Barrio de Retiro</span>
               <span class="spec-val">{{ tool()!.direccionZona }}</span>
             </div>
             <div class="spec-item">
-              <span class="spec-label">⏱️ Préstamo Máximo</span>
+              <span class="spec-label">Préstamo Máximo</span>
               <span class="spec-val">{{ tool()!.maxDiasPrestamo }} días continuos</span>
             </div>
             <div class="spec-item">
-              <span class="spec-label">👤 Vecino Propietario</span>
+              <span class="spec-label">Vecino Propietario</span>
               <span class="spec-val">{{ $any(tool()!.propietarioId).nombre }}</span>
             </div>
             <div class="spec-item">
-              <span class="spec-label">⭐ Reputación Comunitaria</span>
+              <span class="spec-label">Reputación Comunitaria</span>
               <span class="spec-val">{{ $any(tool()!.propietarioId).reputacionPromedio || '5.0' }} / 5.0</span>
             </div>
           </div>
@@ -54,12 +54,12 @@
         <!-- Blocked Ranges Info Box -->
         <div class="availability-card">
           <div class="availability-header">
-            <h3>📅 Calendario de Disponibilidad</h3>
+            <h3>Calendario de Disponibilidad</h3>
             <span class="rule-badge">Regla RN01 Anti-Solapamiento</span>
           </div>
           @if (blockedRanges().length === 0) {
             <div class="available-alert">
-              <span class="check-icon">✅</span>
+
               <div>
                 <strong>Totalmente disponible</strong>
                 <p>No tiene reservas confirmadas en curso para los próximos días.</p>
@@ -70,7 +70,7 @@
             <ul class="blocked-list">
               @for (range of blockedRanges(); track range.inicio) {
                 <li>
-                  🔒 Desde el <strong>{{ range.inicio | date:'dd/MM/yyyy' }}</strong> hasta el <strong>{{ range.fin | date:'dd/MM/yyyy' }}</strong>
+                   Desde el <strong>{{ range.inicio | date:'dd/MM/yyyy' }}</strong>hasta el <strong>{{ range.fin | date:'dd/MM/yyyy' }}</strong>
                   <span class="status-tag">({{ range.estado }})</span>
                 </li>
               }
@@ -124,7 +124,7 @@
                 @if (durationWarning()) {
                   <span>{{ durationWarning() }}</span>
                 } @else {
-                  <span>⏱️ Duración estimada: <strong>{{ calculatedDays() }} días</strong> (Límite: {{ tool()!.maxDiasPrestamo }} días)</span>
+                  <span>Duración estimada: <strong>{{ calculatedDays() }} días</strong> (Límite: {{ tool()!.maxDiasPrestamo }} días)</span>
                 }
               </div>
             }
@@ -141,7 +141,7 @@
             </div>
 
             <div class="policy-notice">
-              <small>ℹ️ El préstamo es solidario y gratuito. Al confirmar, el propietario recibirá la notificación para aprobar el retiro.</small>
+              <small>El préstamo es solidario y gratuito. Al confirmar, el propietario recibirá la notificación para aprobar el retiro.</small>
             </div>
 
             <button

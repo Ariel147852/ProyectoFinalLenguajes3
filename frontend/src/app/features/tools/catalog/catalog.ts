@@ -1,3 +1,7 @@
+import { ChatService } from '../../../core/services/chat.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
+import { DestroyRef } from '@angular/core';
 import { Component, OnInit, signal, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -21,22 +25,27 @@ export class CatalogComponent implements OnInit {
 
   categories = [
     { id: 'todas', label: 'Todas las categorías' },
-    { id: 'electricas', label: '⚡ Eléctricas' },
-    { id: 'manuales', label: '🔨 Manuales' },
-    { id: 'jardineria', label: '🌱 Jardinería' },
-    { id: 'construccion', label: '🧱 Construcción' },
-    { id: 'fontaneria', label: '🔧 Fontanería' },
-    { id: 'pintura', label: '🎨 Pintura' },
-    { id: 'otros', label: '📦 Otros' }
+    { id: 'electricas', label: 'Eléctricas' },
+    { id: 'manuales', label: 'Manuales' },
+    { id: 'jardineria', label: 'Jardinería' },
+    { id: 'construccion', label: 'Construcción' },
+    { id: 'fontaneria', label: 'Fontanería' },
+    { id: 'pintura', label: 'Pintura' },
+    { id: 'otros', label: 'Otros' }
   ];
 
+  private toolsRequest?: Subscription;
+
   constructor(
+    private destroyRef: DestroyRef,
+    private chatService: ChatService,
     private toolService: ToolService,
     private route: ActivatedRoute,
     private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
+    this.chatService.changes('tools').pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadTools(false));
     this.route.queryParams.subscribe(params => {
       if (params['categoria']) {
         this.selectedCategory.set(params['categoria']);
@@ -45,11 +54,13 @@ export class CatalogComponent implements OnInit {
     });
   }
 
-  loadTools(): void {
-    this.isLoading.set(true);
+  loadTools(showLoading = true): void {
+    if (showLoading) this.isLoading.set(true);
     this.errorMessage.set('');
 
-    this.toolService.getTools(this.selectedCategory(), this.searchQuery()).subscribe({
+    this.toolsRequest?.unsubscribe();
+    this.toolsRequest = this.toolService.getTools(this.selectedCategory(), this.searchQuery())
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => {
         this.isLoading.set(false);
         if (res.success && res.data) {

@@ -1,16 +1,35 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateChildFn, RedirectCommand, Router } from '@angular/router';
+import { map } from 'rxjs';
+import { adminGuard } from './admin.guard';
 import { AuthService } from '../services/auth.service';
 
-export const authGuard: CanActivateFn = (route, state) => {
-  const authService = inject(AuthService);
+export const authGuard: CanActivateChildFn = (route, state) => {
+  const auth = inject(AuthService);
   const router = inject(Router);
 
-  if (authService.isAuthenticated()) {
-    return true;
-  }
-
-  router.navigate(['/login'], { queryParams: { returnUrl: state.url } });
-  return false;
+  return auth.verifySession().pipe(map(session => {
+    if (session !== 'valid') {
+      const login = router.createUrlTree(['/login'], {
+        queryParams: {
+          returnUrl: state.url,
+          ...(session === 'unavailable' ? { sessionUnavailable: '1' } : {})
+        }
+      });
+      return session === 'unavailable'
+        ? new RedirectCommand(login, { state: { sessionUnavailable: true } })
+        : login;
+    }
+    return route.data['adminOnly'] ? adminGuard(auth, router) : true;
+  }));
 };
 
+export const guestGuard: CanActivateChildFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  if (router.currentNavigation()?.extras.state?.['sessionUnavailable']) return true;
+  return auth.verifySession().pipe(map(session => session === 'valid'
+    ? router.createUrlTree([auth.isAdmin() ? '/admin' : '/'])
+    : true));
+};

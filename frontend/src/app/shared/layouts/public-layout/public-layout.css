@@ -1,0 +1,41 @@
+.public-layout {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: clamp(1rem, 4vw, 3rem);
+  background-color: #0b1120;
+  background-image:
+    radial-gradient(circle at 15% 15%, rgba(245, 158, 11, 0.12) 0%, transparent 45%),
+    radial-gradient(circle at 85% 85%, rgba(5, 150, 105, 0.10) 0%, transparent 45%);
+}
+
+.public-content { width: min(100%, 680px); min-width: 0; }
+
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+  color: white;
+  font: 700 1.2rem/1 var(--font-heading);
+}
+
+.brand strong { color: var(--warning-border); }
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 2.125rem;
+  height: 2.125rem;
+  background: var(--primary);
+  border-radius: var(--radius-sm);
+}
+.brand-mark svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

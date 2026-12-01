@@ -63,14 +63,19 @@ const UserSchema = new Schema<IUser>(
     cedula: {
       type: String,
       trim: true,
-      sparse: true
+      sparse: true,
+      immutable: true
     },
     cedulaFrontalUrl: {
       type: String,
+      select: false,
+      immutable: true,
       default: ''
     },
     cedulaPosteriorUrl: {
       type: String,
+      select: false,
+      immutable: true,
       default: ''
     },
     cedulaVerificada: {

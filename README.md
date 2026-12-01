@@ -114,7 +114,9 @@ cd frontend
 npm start
 ```
 
-Abrir en el navegador: **`http://localhost:4200`**
+Abrir en el navegador: **`http://localhost:4200`**.
+
+Para acceder desde otro equipo de la misma red, usa `http://<IP-del-equipo-servidor>:4200`. En desarrollo, Angular reenv?a la API y Socket.IO al backend local en el puerto 5000. El otro equipo solo necesita acceso al puerto 4200. Si el backend se ejecuta en otra direcci?n o puerto, configura `TOOLLIBRARY_API_TARGET` antes de iniciar Angular.
 
 ---
 

@@ -1,0 +1,68 @@
+<ng-template #brand>
+  <a class="brand" routerLink="/" aria-label="ToolLibrary, inicio" (click)="mobileOpen.set(false)">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M14 6a5 5 0 0 0-6-3l3 3-2 3-3-3a5 5 0 0 0 5 7l6 7 3-3-7-6a5 5 0 0 0 1-5Z"/></svg>
+    </span>
+    <span class="brand-name">Tool<strong>Library</strong></span>
+  </a>
+</ng-template>
+
+<div class="shell" [class.is-collapsed]="collapsed()" [class.mobile-open]="mobileOpen()"
+     (keydown.escape)="closeMobile(menuTrigger)">
+  <header class="mobile-header">
+    <ng-container [ngTemplateOutlet]="brand" />
+    <button #menuTrigger type="button" class="icon-button mobile-toggle"
+            aria-controls="app-sidebar-navigation" [attr.aria-expanded]="mobileOpen()"
+            [attr.aria-label]="mobileOpen() ? 'Cerrar menú' : 'Abrir menú'"
+            (click)="mobileOpen.update(open => !open)">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path [attr.d]="mobileOpen() ? 'm6 6 12 12M18 6 6 18' : 'M4 6h16M4 12h16M4 18h16'"/>
+      </svg>
+    </button>
+  </header>
+
+  @if (mobileOpen()) {
+    <div class="mobile-backdrop" (click)="closeMobile(menuTrigger)" aria-hidden="true"></div>
+  }
+
+  <aside class="sidebar" id="app-sidebar-navigation" aria-label="Barra lateral">
+    <header class="desktop-header">
+      <ng-container [ngTemplateOutlet]="brand" />
+      <button type="button" class="icon-button collapse-toggle"
+              [attr.aria-label]="collapsed() ? 'Expandir barra lateral' : 'Contraer barra lateral'"
+              [attr.title]="collapsed() ? 'Expandir barra lateral' : 'Contraer barra lateral'"
+              [attr.aria-expanded]="!collapsed()" aria-controls="sidebar-links"
+              (click)="collapseChange.emit(!collapsed())">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path [attr.d]="collapsed() ? 'm9 5 7 7-7 7' : 'm15 5-7 7 7 7'"/>
+        </svg>
+      </button>
+    </header>
+
+    <nav id="sidebar-links" class="nav" aria-label="Navegación principal">
+      @for (section of sections(); track section.label) {
+        <div class="nav-group">
+          <p class="group-label">{{ section.label }}</p>
+          @for (link of section.links; track link.path) {
+            <a class="nav-link" [class.primary-link]="link.primary" [routerLink]="link.path"
+               routerLinkActive="active" [routerLinkActiveOptions]="{ exact: link.path === '/' }"
+               ariaCurrentWhenActive="page" [attr.aria-label]="link.label"
+               [attr.title]="link.label" (click)="mobileOpen.set(false)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="link.icon"/></svg>
+              <span class="link-label">{{ link.label }}</span>
+            </a>
+          }
+        </div>
+      }
+    </nav>
+
+    @if (user()) {
+      <footer class="sidebar-footer">
+        <button class="nav-link" type="button" aria-label="Cerrar sesión" title="Cerrar sesión" (click)="logout()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4H4v16h7m9-8H9m7-4 4 4-4 4"/></svg>
+          <span class="link-label">Cerrar sesión</span>
+        </button>
+      </footer>
+    }
+  </aside>
+</div>

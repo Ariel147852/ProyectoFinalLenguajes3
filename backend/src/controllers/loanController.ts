@@ -1,3 +1,4 @@
+import { notifyDataChanged } from '../config/socket';
 import { Response, NextFunction } from 'express';
 import { Loan } from '../models/Loan';
 import { Tool } from '../models/Tool';
@@ -78,6 +79,8 @@ export const requestLoan = async (req: AuthenticatedRequest, res: Response, next
       fechaLimitePago
     });
 
+    notifyDataChanged('loans', { users: [String(loan.solicitanteId), String(loan.propietarioId)] });
+
     const populatedLoan = await Loan.findById(loan._id)
       .populate('herramientaId', 'nombre categoria imagenes')
       .populate('propietarioId', 'nombre email telefono datosFinancieros');
@@ -155,6 +158,8 @@ export const respondToLoan = async (req: AuthenticatedRequest, res: Response, ne
     }
 
     await loan.save();
+    notifyDataChanged('loans', { admins: true, users: [String(loan.solicitanteId), String(loan.propietarioId)] });
+    notifyDataChanged('availability');
 
     ApiResponse.success({
       res,
@@ -189,6 +194,8 @@ export const deliverLoan = async (req: AuthenticatedRequest, res: Response, next
     loan.estado = 'en_curso';
     loan.fechaEntregaReal = new Date();
     await loan.save();
+    notifyDataChanged('loans', { admins: true, users: [String(loan.solicitanteId), String(loan.propietarioId)] });
+    notifyDataChanged('availability');
 
     ApiResponse.success({
       res,
@@ -223,6 +230,8 @@ export const returnLoan = async (req: AuthenticatedRequest, res: Response, next:
     loan.estado = 'devuelto';
     loan.fechaDevolucionReal = new Date();
     await loan.save();
+    notifyDataChanged('loans', { admins: true, users: [String(loan.solicitanteId), String(loan.propietarioId)] });
+    notifyDataChanged('availability');
 
     ApiResponse.success({
       res,
@@ -257,7 +266,7 @@ export const getMyLenderLoans = async (req: AuthenticatedRequest, res: Response,
 
     const loans = await Loan.find({ propietarioId: req.user?.id })
       .populate('herramientaId', 'nombre categoria imagenes')
-      .populate('solicitanteId', 'nombre email telefono reputacionPromedio cedula')
+      .populate('solicitanteId', 'nombre email telefono reputacionPromedio')
       .sort({ createdAt: -1 });
 
     ApiResponse.success({ res, data: loans });
@@ -299,6 +308,7 @@ export const subirComprobantePago = async (req: AuthenticatedRequest, res: Respo
       loan.estado = 'cancelado';
       loan.estadoPago = 'rechazado';
       await loan.save();
+      notifyDataChanged('loans', { users: [String(loan.solicitanteId), String(loan.propietarioId)] });
 
       ApiResponse.error({
         res,
@@ -314,6 +324,7 @@ export const subirComprobantePago = async (req: AuthenticatedRequest, res: Respo
     loan.fechaPagoSubido = ahora;
     loan.estadoPago = 'pendiente_validacion';
     await loan.save();
+    notifyDataChanged('loans', { users: [String(loan.solicitanteId), String(loan.propietarioId)] });
 
     ApiResponse.success({
       res,
@@ -360,6 +371,8 @@ export const validarPagoPrestamo = async (req: AuthenticatedRequest, res: Respon
     }
 
     await loan.save();
+    notifyDataChanged('loans', { admins: true, users: [String(loan.solicitanteId), String(loan.propietarioId)] });
+    notifyDataChanged('availability');
 
     ApiResponse.success({
       res,

@@ -631,3 +631,15 @@
   padding: 1rem 1.5rem;
   border-top: 1px solid #e2e8f0;
 }
+
+.loans-table th { white-space: nowrap; }
+.loans-table tbody tr:last-child td { border-bottom: 0; }
+.payment-modal-wide, .voucher-lightbox-container { max-height: calc(100dvh - 2rem); }
+
+@media (max-width: 600px) {
+  .loans-page-container { padding: 1.25rem 0.875rem 5rem; }
+  .loans-header, .tabs-nav { flex-wrap: wrap; gap: 0.5rem; }
+  .tabs-nav .tab-btn { flex: 1 1 auto; justify-content: center; }
+  .loans-table { min-width: 38rem; }
+  .modal-actions, .lightbox-footer { flex-wrap: wrap; }
+}

@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../api-endpoints';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -16,7 +17,7 @@ export interface AdminStats {
   providedIn: 'root'
 })
 export class AdminService {
-  private readonly API_URL = `http://${window.location.hostname}:5000/api/v1/admin`;
+  private readonly API_URL = `${API_BASE_URL}/admin`;
 
   constructor(private http: HttpClient) {}
 

@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../api-endpoints';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -8,7 +9,7 @@ import { Loan } from '../models/loan.model';
   providedIn: 'root'
 })
 export class LoanService {
-  private readonly API_URL = `http://${window.location.hostname}:5000/api/v1/loans`;
+  private readonly API_URL = `${API_BASE_URL}/loans`;
 
   constructor(private http: HttpClient) {}
 

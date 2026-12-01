@@ -28,29 +28,24 @@ export const authenticateJWT = async (req: AuthenticatedRequest, res: Response, 
 
   const token = authHeader.split(' ')[1];
 
+  let decoded: AuthUserPayload;
   try {
-    const decoded = jwt.verify(token, ENV.JWT_SECRET) as AuthUserPayload;
+    decoded = jwt.verify(token, ENV.JWT_SECRET) as AuthUserPayload;
+  } catch {
+    ApiResponse.error({ res, statusCode: 401, message: 'Token JWT inválido o expirado' });
+    return;
+  }
 
-    // Verificar que el usuario realmente exista en la base de datos (evita usuarios fantasmas por tokens viejos)
-    const userExists = await User.exists({ _id: decoded.id });
-    if (!userExists) {
-      ApiResponse.error({
-        res,
-        statusCode: 401,
-        message: 'Sesión no válida o usuario no encontrado. Por favor inicia sesión nuevamente.'
-      });
+  try {
+    const user = await User.findOne({ _id: decoded.id, activo: true }).select('email rol');
+    if (!user) {
+      ApiResponse.error({ res, statusCode: 401, message: 'La sesión ya no es válida' });
       return;
     }
 
-    req.user = decoded;
+    req.user = { id: user.id, email: user.email, rol: user.rol };
     next();
   } catch (error) {
-    ApiResponse.error({
-      res,
-      statusCode: 403,
-      message: 'Token JWT inválido o expirado'
-    });
-    return;
+    next(error);
   }
 };
-

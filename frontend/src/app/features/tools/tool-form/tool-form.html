@@ -9,7 +9,7 @@
     @if (!sub.puedePublicar) {
     <div class="subscription-warning-box">
       <div class="warning-info">
-        <span class="warning-icon">⚠️</span>
+
         <div>
           <strong>Publicación Pausada:</strong>
           @if (sub.motivoBloqueo === 'sin_suscripcion') {
@@ -21,7 +21,7 @@
         </div>
       </div>
       <a routerLink="/subscription" class="btn btn-primary btn-sm">
-        💳 Ver Métodos de Pago y Suscribirme
+         Ver Métodos de Pago y Suscribirme
       </a>
     </div>
     }
@@ -87,7 +87,7 @@
       <!-- Map Coordinate Picker Section -->
       <div class="map-picker-section">
         <div class="picker-label-row">
-          <label>📍 Ubicación Geográfica en el Mapa (Haz clic o arrastra el marcador)</label>
+          <label>Ubicación Geográfica en el Mapa (Haz clic o arrastra el marcador)</label>
           <span class="coords-display">Lat: {{ latitud }}, Lng: {{ longitud }}</span>
         </div>
         <div id="picker-map" class="picker-map-frame"></div>

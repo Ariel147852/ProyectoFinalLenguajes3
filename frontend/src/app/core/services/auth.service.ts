@@ -1,31 +1,22 @@
+import { API_BASE_URL } from '../api-endpoints';
 import { Injectable, signal, computed } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, tap } from 'rxjs';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Observable, catchError, map, of, tap, timeout } from 'rxjs';
 import { ApiResponse } from '../models/api.model';
-import { User, AuthResponse, DatosFinancieros } from '../models/user.model';
+import { User, AuthResponse, DatosFinancieros, Profile, ProfileChanges } from '../models/user.model';
 
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
-  private readonly API_URL = `http://${window.location.hostname}:5000/api/v1/auth`;
+  private readonly API_URL = `${API_BASE_URL}/auth`;
 
   // Reactividad moderna con Angular Signals
-  currentUser = signal<User | null>(this.getUserFromStorage());
+  currentUser = signal<User | null>(null);
   isAuthenticated = computed(() => this.currentUser() !== null);
   isAdmin = computed(() => this.currentUser()?.rol === 'admin');
 
   constructor(private http: HttpClient) {}
-
-  private getUserFromStorage(): User | null {
-    const raw = localStorage.getItem('user');
-    if (!raw) return null;
-    try {
-      return JSON.parse(raw);
-    } catch {
-      return null;
-    }
-  }
 
   sendVerificationCode(email: string): Observable<ApiResponse<{ email: string; expiresInMinutes: number; devCode?: string }>> {
     return this.http.post<ApiResponse<{ email: string; expiresInMinutes: number; devCode?: string }>>(
@@ -62,9 +53,26 @@ export class AuthService {
 
   login(credentials: { email: string; password: string }): Observable<ApiResponse<AuthResponse>> {
     return this.http.post<ApiResponse<AuthResponse>>(`${this.API_URL}/login`, credentials).pipe(
-      tap(res => {
-        if (res.success && res.data) {
-          this.setSession(res.data.token, res.data.user);
+      timeout({ first: 12000 }),
+      tap(({ success, data }) => {
+        if (!success || !data?.token || !data.user) throw new Error('Respuesta de sesión incompleta');
+        this.setSession(data.token, data.user);
+      })
+    );
+  }
+
+  getProfile(): Observable<ApiResponse<Profile>> {
+    return this.http.get<ApiResponse<Profile>>(`${this.API_URL}/profile`);
+  }
+
+  updateProfile(changes: ProfileChanges): Observable<ApiResponse<Profile>> {
+    const sessionToken = this.getToken();
+    return this.http.patch<ApiResponse<Profile>>(`${this.API_URL}/profile`, changes).pipe(
+      tap(({ success, data }) => {
+        const user = this.currentUser();
+        if (success && data && user?.id === data.id && sessionToken && this.getToken() === sessionToken) {
+          const { nombre, email, telefono, direccionZona } = data;
+          this.setSession(sessionToken, { ...user, nombre, email, telefono, direccionZona });
         }
       })
     );
@@ -98,6 +106,47 @@ export class AuthService {
     localStorage.setItem('token', token);
     localStorage.setItem('user', JSON.stringify(user));
     this.currentUser.set(user);
+  }
+
+  verifySession(): Observable<'valid' | 'invalid' | 'unavailable'> {
+    const token = this.getToken();
+    if (!token || !this.hasValidToken()) {
+      this.logout();
+      return of('invalid');
+    }
+
+    return this.http.get<ApiResponse<User>>(`${this.API_URL}/session`).pipe(
+      timeout({ first: 8000 }),
+      map(({ success, data }) => {
+        if (token !== this.getToken()) return 'invalid' as const;
+        if (!success || !data?.id || !['user', 'admin'].includes(data.rol)) {
+          this.logout();
+          return 'invalid' as const;
+        }
+        this.setSession(token, data);
+        return 'valid' as const;
+      }),
+      catchError((error: HttpErrorResponse) => {
+        if (token !== this.getToken()) return of('invalid' as const);
+        if (error.status === 401 || error.status === 403) {
+          this.logout();
+          return of('invalid' as const);
+        }
+        this.currentUser.set(null);
+        return of('unavailable' as const);
+      })
+    );
+  }
+
+  private hasValidToken(): boolean {
+    try {
+      const payload = this.getToken()?.split('.')[1];
+      if (!payload) return false;
+      const { exp } = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+      return typeof exp === 'number' && exp * 1000 > Date.now();
+    } catch {
+      return false;
+    }
   }
 
   getToken(): string | null {

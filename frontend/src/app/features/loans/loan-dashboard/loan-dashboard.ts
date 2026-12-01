@@ -1,8 +1,12 @@
+import { ChatService } from '../../../core/services/chat.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DestroyRef } from '@angular/core';
 import { Component, OnInit, OnDestroy, signal, ChangeDetectorRef, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { LoanService } from '../../../core/services/loan.service';
+import { Subscription } from 'rxjs';
 import { Loan } from '../../../core/models/loan.model';
 
 @Component({
@@ -37,13 +41,18 @@ export class LoanDashboardComponent implements OnInit, OnDestroy {
   // Modal para ver comprobante en grande (tanto prestatario como prestador)
   activeVoucherModal = signal<{ url: string; title: string; meta?: string } | null>(null);
 
+  private loanRequests = new Subscription();
+
   constructor(
+    private destroyRef: DestroyRef,
+    private chatService: ChatService,
     private loanService: LoanService,
     private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
     this.loadData();
+    this.chatService.changes('loans').pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadData(false));
     // Reloj actualizador cada segundo
     this.timerSubscription = setInterval(() => {
       this.now.set(Date.now());
@@ -65,9 +74,13 @@ export class LoanDashboardComponent implements OnInit, OnDestroy {
     ).length;
   }
 
-  loadData(): void {
-    this.isLoading.set(true);
-    this.feedback.set('');
+  loadData(showLoading = true): void {
+    if (showLoading) {
+      this.isLoading.set(true);
+      this.feedback.set('');
+    }
+    this.loanRequests.unsubscribe();
+    this.loanRequests = new Subscription();
 
     let borrowedLoaded = false;
     let lentLoaded = false;
@@ -86,7 +99,7 @@ export class LoanDashboardComponent implements OnInit, OnDestroy {
       }
     };
 
-    this.loanService.getMyBorrowedLoans().subscribe({
+    this.loanRequests.add(this.loanService.getMyBorrowedLoans().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => {
         borrowedLoaded = true;
         if (res.success && res.data) {
@@ -100,9 +113,9 @@ export class LoanDashboardComponent implements OnInit, OnDestroy {
         this.feedbackType.set('error');
         checkBothDone();
       }
-    });
+    }));
 
-    this.loanService.getMyLentLoans().subscribe({
+    this.loanRequests.add(this.loanService.getMyLentLoans().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => {
         lentLoaded = true;
         if (res.success && res.data) {
@@ -116,7 +129,7 @@ export class LoanDashboardComponent implements OnInit, OnDestroy {
         this.feedbackType.set('error');
         checkBothDone();
       }
-    });
+    }));
   }
 
   switchTab(tab: 'borrowed' | 'lent'): void {
@@ -217,8 +230,8 @@ export class LoanDashboardComponent implements OnInit, OnDestroy {
         if (res.success) {
           this.feedback.set(
             accion === 'validar'
-              ? '✓ Pago validado exitosamente. Préstamo confirmado y aprobado.'
-              : '✕ Pago rechazado. Herramienta liberada.'
+              ? 'Pago validado exitosamente. Préstamo confirmado y aprobado.'
+              : 'Pago rechazado. Herramienta liberada.'
           );
           this.feedbackType.set('success');
           this.loadData();
