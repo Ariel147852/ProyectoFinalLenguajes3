@@ -10,6 +10,29 @@ import * as L from 'leaflet';
 import { ToolService } from '../../../core/services/tool.service';
 import { Tool } from '../../../core/models/tool.model';
 
+const KNOWN_QUITO_ZONES: Record<string, [number, number]> = {
+  quitumbe: [-0.2924, -78.5453],
+  guamani: [-0.3125, -78.5542],
+  solanda: [-0.2654, -78.5389],
+  chillogallo: [-0.2789, -78.5567],
+  recreo: [-0.2512, -78.5221],
+  chimbacalle: [-0.2367, -78.5145],
+  centro: [-0.2201, -78.5123],
+  floresta: [-0.2054, -78.4832],
+  mariscal: [-0.2015, -78.4912],
+  carolina: [-0.1807, -78.4849],
+  inaquito: [-0.1753, -78.4856],
+  cotocollao: [-0.1145, -78.4967],
+  carcelen: [-0.0956, -78.4789],
+  carapungo: [-0.0968, -78.4526],
+  calderon: [-0.0983, -78.4234],
+  cumbaya: [-0.2041, -78.4357],
+  tumbaco: [-0.2111, -78.4012],
+  chillos: [-0.3056, -78.4581],
+  sangolqui: [-0.3344, -78.4475],
+  condado: [-0.1112, -78.5045]
+};
+
 @Component({
   selector: 'app-map-view',
   standalone: true,
@@ -188,6 +211,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
             if (this.sector.trim() && res.data.length > 0 && this.map) {
               const [toolLng, toolLat] = res.data[0].ubicacion.coordinates;
               this.map.setView([toolLat, toolLng], 14);
+              this.selected.set(res.data[0]);
             }
           }
           this.cdr.markForCheck();
@@ -241,9 +265,53 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
 
   onSectorChange(): void {
     if (this.sectorTimer) clearTimeout(this.sectorTimer);
+    const raw = this.sector.trim();
+    if (!raw) {
+      this.sectorTimer = setTimeout(() => {
+        this.detectUserLocation();
+      }, 300);
+      return;
+    }
+
     this.sectorTimer = setTimeout(() => {
-      this.onFiltersApply();
-    }, 300);
+      this.geocodeAndSearchSector(raw);
+    }, 500);
+  }
+
+  private geocodeAndSearchSector(raw: string): void {
+    const normalized = raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    let matchedKnown = false;
+    for (const [key, coords] of Object.entries(KNOWN_QUITO_ZONES)) {
+      if (normalized.includes(key)) {
+        this.userLat = coords[0];
+        this.userLng = coords[1];
+        this.statusMessage.set(`Mostrando herramientas en: ${raw}`);
+        this.updateUserVisuals();
+        matchedKnown = true;
+        break;
+      }
+    }
+
+    const hasCity = /ecuador|quito|guayaquil|cuenca/i.test(raw);
+    const query = hasCity ? raw : `${raw}, Quito, Ecuador`;
+    fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`)
+      .then(res => res.json())
+      .then((results: Array<{ lat: string; lon: string }>) => {
+        if (results && results.length > 0) {
+          this.userLat = parseFloat(results[0].lat);
+          this.userLng = parseFloat(results[0].lon);
+          this.statusMessage.set(`Mostrando herramientas en: ${raw}`);
+          this.updateUserVisuals();
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        this.loadNearbyTools();
+      });
+
+    if (matchedKnown) {
+      this.loadNearbyTools();
+    }
   }
 
   onFiltersApply(): void {

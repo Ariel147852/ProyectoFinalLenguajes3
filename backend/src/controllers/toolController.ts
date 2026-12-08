@@ -77,11 +77,17 @@ export const getNearbyTools = async (req: Request, res: Response, next: NextFunc
     }
 
     const hasSector = typeof sector === 'string' && sector.trim().length > 0;
-    const filter: Record<string, unknown> = { activa: true };
-    if (!hasSector) {
-      filter.ubicacion = { $near: { $geometry: { type: 'Point', coordinates: [lng, lat] }, $maxDistance: distance * 1000 + 1600 } };
-    }
-    if (typeof categoria === 'string' && categoria !== 'todas') filter.categoria = categoria;
+    const baseFilter: Record<string, unknown> = { activa: true };
+    if (typeof categoria === 'string' && categoria !== 'todas') baseFilter.categoria = categoria;
+
+    const geoFilter: Record<string, unknown> = {
+      ...baseFilter,
+      ubicacion: { $near: { $geometry: { type: 'Point', coordinates: [lng, lat] }, $maxDistance: distance * 1000 + 1600 } }
+    };
+
+    let tools = await Tool.find(geoFilter).populate('propietarioId', 'nombre reputacionPromedio').limit(150);
+
+    let textIds = new Set<string>();
     if (hasSector) {
       const normalized = (sector as string)
         .trim()
@@ -95,9 +101,22 @@ export const getNearbyTools = async (req: Request, res: Response, next: NextFunc
         .replace(/[o]/gi, '[oó]')
         .replace(/[u]/gi, '[uúü]')
         .replace(/[n]/gi, '[nñ]');
-      filter.direccionZona = new RegExp(normalized, 'i');
+      const textTools = await Tool.find({
+        ...baseFilter,
+        direccionZona: new RegExp(normalized, 'i')
+      }).populate('propietarioId', 'nombre reputacionPromedio').limit(150);
+
+      textIds = new Set(textTools.map(t => t.id));
+      const seen = new Set<string>();
+      const merged: typeof tools = [];
+      for (const item of [...textTools, ...tools]) {
+        if (!seen.has(item.id)) {
+          seen.add(item.id);
+          merged.push(item);
+        }
+      }
+      tools = merged;
     }
-    const tools = await Tool.find(filter).populate('propietarioId', 'nombre reputacionPromedio').limit(150);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const booked = await Loan.distinct('herramientaId', {
@@ -114,7 +133,7 @@ export const getNearbyTools = async (req: Request, res: Response, next: NextFunc
         Math.cos(radians(lat)) * Math.cos(radians(toolLat)) * Math.sin(radians(toolLng - lng) / 2) ** 2;
       const distanceKm = 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(a)));
       return { ...data, distanceKm, reservadaHoy: busy.has(tool.id) };
-    }).filter(tool => (hasSector || tool.distanceKm <= distance) &&
+    }).filter(tool => (textIds.has(String(tool._id)) || tool.distanceKm <= distance) &&
       (disponibilidad === 'available' ? !tool.reservadaHoy : disponibilidad === 'busy' ? tool.reservadaHoy : true))
       .sort((a, b) => a.distanceKm - b.distanceKm)
       .map(tool => ({ ...tool, distanceKm: Math.round(tool.distanceKm * 10) / 10 }));
