@@ -34,7 +34,6 @@ export const routes: Routes = [
       { path: 'my-tools', component: CatalogComponent, data: { ownTools: true, userOnly: true } },
       { path: 'settings', loadComponent: () => import('./features/account-links').then(module => module.SettingsComponent) },
       { path: 'help', loadComponent: () => import('./features/account-links').then(module => module.HelpComponent) },
-      { path: 'loan-history', loadComponent: loanDashboard, data: { loanView: 'history', userOnly: true } },
       { path: 'favorites', component: CatalogComponent, data: { favorites: true } },
       { path: 'notifications', loadComponent: () => import('./features/notifications').then(module => module.NotificationsComponent) },
       { path: 'map', loadComponent: () => import('./features/map/map-view/map-view').then(module => module.MapViewComponent) },

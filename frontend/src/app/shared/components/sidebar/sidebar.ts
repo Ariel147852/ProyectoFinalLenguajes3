@@ -23,8 +23,7 @@ const community: SidebarLink[] = [
 const neighbor: SidebarLink[] = [
   { label: 'Mis herramientas', path: '/my-tools', icon: 'M5 8h14v12H5zM9 8V4h6v4' },
   { label: 'Publicar herramienta', path: '/tools/new', icon: 'M12 5v14M5 12h14', primary: true },
-  { label: 'Mis préstamos', path: '/loans', icon: 'M3 8h17m-4-4 4 4-4 4M21 16H4m4-4-4 4 4 4' },
-  { label: 'Historial', path: '/loan-history', icon: 'M4 12a8 8 0 1 0 2-5M4 4v5h5m3 0v4l3 2' }
+  { label: 'Mis préstamos', path: '/loans', icon: 'M3 8h17m-4-4 4 4-4 4M21 16H4m4-4-4 4 4 4' }
 ];
 
 const administration: SidebarLink[] = [

@@ -25,7 +25,6 @@ export class LoanDashboardComponent implements OnInit, OnDestroy {
   readonly selectedLoan = computed(() => [...this.borrowedLoans(), ...this.lentLoans()].find(loan => loan._id === this.selectedId()));
   readonly visibleBorrowed = computed(() => this.filterLoans(this.borrowedLoans(), 'propietarioId'));
   readonly visibleLent = computed(() => this.filterLoans(this.lentLoans(), 'solicitanteId'));
-  get view(): string { return this.route.snapshot.data['loanView'] || ''; }
 
   activeTab = signal<'borrowed' | 'lent'>('borrowed');
 
@@ -158,8 +157,6 @@ export class LoanDashboardComponent implements OnInit, OnDestroy {
     return loans.filter(loan => {
       const device = loan.herramientaId;
       const peer = loan[other];
-      const closed = ['devuelto', 'cancelado', 'rechazado'].includes(loan.estado);
-      if (this.view === 'history' && !closed) return false;
       const late = loan.estado === 'en_curso' && new Date(loan.fechaFin).getTime() < this.today();
       return (!status || (status === 'late' ? late : loan.estado === status)) &&
         (!tool || (typeof device !== 'string' && device?.nombre.toLowerCase().includes(tool.toLowerCase()))) &&
