@@ -1,0 +1,115 @@
+<article aria-labelledby="follow-up-title">
+  <header>
+    <h2 id="follow-up-title">{{ $any(loan().herramientaId)?.nombre || 'Seguimiento del préstamo' }}</h2>
+    <button type="button" class="btn btn-outline" (click)="closed.emit()">Cerrar seguimiento</button>
+  </header>
+  @if ($any(loan().herramientaId)?.imagenes?.[0]; as image) {
+    <img class="tool-photo" [src]="image" alt="Fotografía de la herramienta" />
+  }
+  <p><strong>{{ currentStatus() }}</strong></p>
+  <p>Propietario: {{ $any(loan().propietarioId)?.nombre || (owner() ? 'Tú' : 'Propietario') }} ·
+    Solicitante: {{ $any(loan().solicitanteId)?.nombre || (!owner() ? 'Tú' : 'Solicitante') }}</p>
+  <p>Entrega prevista: {{ loan().fechaInicio | date:'dd/MM/yyyy' }} · Devolución prevista: {{ loan().fechaFin | date:'dd/MM/yyyy' }}</p>
+  <button class="btn btn-outline" type="button" (click)="chat.openLoan(loan()._id)">Enviar mensaje</button>
+
+  <section aria-label="Línea de tiempo">
+    <h3>Historial</h3>
+    <ol class="timeline">
+      @for (event of timeline(); track $index) {
+        <li>{{ $first ? 'Solicitud enviada' : labels[event.state] }} · {{ event.at | date:'dd/MM/yyyy HH:mm' }}</li>
+      }
+    </ol>
+  </section>
+
+  @if (loan().estado === 'pendiente' && owner()) {
+    <div class="actions">
+      @if (loan().estadoPago === 'pendiente_pago') {
+        <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="respond('aprobar')">Aceptar solicitud</button>
+      }
+      <button type="button" class="btn btn-outline" [disabled]="busy()" (click)="respond('rechazar')">Rechazar solicitud</button>
+    </div>
+  }
+  @if (loan().estado === 'aprobado' || (!owner() && loan().estado === 'pendiente' && loan().estadoPago === 'pendiente_pago')) {
+    <button type="button" class="btn btn-outline" [disabled]="busy()" (click)="cancel()">{{ loan().estado === 'aprobado' ? 'Cancelar reserva' : 'Cancelar solicitud' }}</button>
+  }
+
+  @if (action(); as step) {
+    <section>
+      <h3>{{ step === 'deliver' ? 'Entrega' : 'Devolución' }}</h3>
+      <label>Agregar evidencia de {{ step === 'deliver' ? 'entrega' : 'devolución' }}
+        <input type="file" accept="image/jpeg,image/png,image/webp" [disabled]="busy()"
+          (change)="upload($event, step)" />
+      </label>
+      @if (owner()) {
+        <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="generate(step)">Generar código de confirmación</button>
+        @if (qr(); as token) {
+          @if (token.url) { <img class="qr" [src]="token.url" alt="QR de confirmación" /> }
+          <p>Código manual: <strong>{{ token.code }}</strong> · Vence a las {{ token.expiresAt | date:'HH:mm' }}</p>
+        }
+      } @else {
+        <video #camera muted playsinline aria-label="Lector QR" [style.display]="scanning() ? 'block' : 'none'"></video>
+        @if (scanning()) {
+          <button type="button" class="btn btn-outline" (click)="stopCamera()">Cerrar cámara</button>
+        } @else {
+          <button type="button" class="btn btn-outline" (click)="startCamera(step)">Escanear QR</button>
+        }
+        <form (ngSubmit)="confirm(step)">
+          <label>Código manual <input name="code" [(ngModel)]="manual" maxlength="12" autocomplete="off" required /></label>
+          <button type="submit" class="btn btn-primary" [disabled]="busy() || !manual.trim()">Confirmar {{ step === 'deliver' ? 'entrega' : 'devolución' }}</button>
+        </form>
+      }
+    </section>
+  }
+
+  @if (details(); as history) {
+    <section>
+      <h3>Evidencias fotográficas</h3>
+      <div class="evidence">
+        @for (item of history.evidence; track item._id) {
+          <button class="btn btn-outline" type="button" (click)="showPhoto(item._id)">
+            {{ item.action === 'deliver' ? 'Entrega' : 'Devolución' }} · {{ item.authorId?.nombre || 'Usuario' }} · {{ item.createdAt | date:'dd/MM/yyyy HH:mm' }}
+          </button>
+        } @empty { <p>Aún no hay evidencias.</p> }
+      </div>
+      @if (photo()) {
+        <img class="photo" [src]="photo()" alt="Evidencia ampliada" />
+        <button type="button" class="btn btn-outline" (click)="closePhoto()">Cerrar fotografía</button>
+      }
+    </section>
+
+    @if (loan().estado === 'devuelto') {
+      <section>
+        <h3>Calificaciones</h3>
+        @for (item of history.reviews; track item._id) {
+          <p><strong>{{ item.emisorId === me() ? 'Tu calificación' : 'Calificación del otro participante' }}: {{ item.calificacion }}/5</strong> {{ item.comentario }}</p>
+        }
+        @if (!hasReviewed()) {
+          <form (ngSubmit)="review()">
+            <label>Estrellas
+              <select name="rating" [(ngModel)]="rating">
+                @for (value of [1,2,3,4,5]; track value) { <option [ngValue]="value">{{ value }}</option> }
+              </select>
+            </label>
+            <label>Comentario <textarea name="comment" [(ngModel)]="comment" maxlength="1000"></textarea></label>
+            <button type="submit" class="btn btn-primary" [disabled]="busy()">Guardar calificación</button>
+          </form>
+        }
+      </section>
+    }
+
+    @if (loan().estado === 'en_curso' || loan().estado === 'devuelto') {
+      <section>
+        <h3>Incidencias</h3>
+        @for (incident of history.incidents; track incident._id) {
+          <p>{{ incident.kind === 'damage' ? 'Daño' : 'Pérdida' }} · {{ incident.resolvedAt ? 'Resuelta' : 'Abierta' }} · {{ incident.detail }}</p>
+        }
+        <form (ngSubmit)="report()">
+          <label>Tipo <select name="kind" [(ngModel)]="incidentKind"><option value="damage">Daño</option><option value="loss">Pérdida</option></select></label>
+          <label>Detalles <textarea name="detail" [(ngModel)]="incidentDetail" maxlength="1000" required></textarea></label>
+          <button class="btn btn-outline" type="submit" [disabled]="busy() || !incidentDetail.trim()">Registrar incidencia</button>
+        </form>
+      </section>
+    }
+  }
+  @if (error()) { <div class="alert alert-error" role="alert">{{ error() }}</div> }
+</article>

@@ -428,7 +428,7 @@
 @if (selectedLoan(); as loan) {
   <div class="modal-backdrop" (click)="selectedId.set('')">
     <div class="follow-up-modal" (click)="$event.stopPropagation()">
-      <app-loan-follow-up [loan]="loan" [today]="today()" (closed)="selectedId.set('')" />
+      <app-loan-follow-up [loan]="loan" [today]="today()" (closed)="selectedId.set('')" (updated)="loadData(false)" />
     </div>
   </div>
 }
