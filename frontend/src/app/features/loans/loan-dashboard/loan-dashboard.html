@@ -220,7 +220,17 @@
                   </td>
                   <td>
                     <button type="button" class="btn btn-sm btn-outline" (click)="openConversation(loan._id)">Enviar mensaje</button>
-                    <button type="button" class="btn btn-sm btn-outline" (click)="selectedId.set(loan._id)">Seguimiento</button>
+                    @if (loan.estado === 'aprobado') {
+                      <button type="button" (click)="selectedId.set(loan._id)" class="btn btn-sm btn-primary">
+                         Entregar (QR / Código)
+                      </button>
+                    } @else if (loan.estado === 'en_curso') {
+                      <button type="button" (click)="selectedId.set(loan._id)" class="btn btn-sm btn-success">
+                         Recibir Devolución (QR)
+                      </button>
+                    } @else {
+                      <button type="button" class="btn btn-sm btn-outline" (click)="selectedId.set(loan._id)">Seguimiento</button>
+                    }
                     <!-- Acciones según estado -->
                     @if (loan.estado === 'pendiente') {
                       @if (loan.estadoPago === 'pendiente_validacion') {
@@ -245,18 +255,6 @@
                       } @else {
                         <span class="text-muted small">Esperando que el solicitante pague y suba su voucher</span>
                       }
-                    }
-
-                    @if (loan.estado === 'aprobado') {
-                      <button (click)="selectedId.set(loan._id)" class="btn btn-sm btn-primary">
-                         Registrar Entrega / Retiro
-                      </button>
-                    }
-
-                    @if (loan.estado === 'en_curso') {
-                      <button (click)="selectedId.set(loan._id)" class="btn btn-sm btn-success">
-                         Confirmar Devolución
-                      </button>
                     }
 
                     @if (loan.estado === 'devuelto') {

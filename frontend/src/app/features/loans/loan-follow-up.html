@@ -33,30 +33,44 @@
     <button type="button" class="btn btn-outline" [disabled]="busy()" (click)="cancel()">{{ loan().estado === 'aprobado' ? 'Cancelar reserva' : 'Cancelar solicitud' }}</button>
   }
 
+  @if (successMessage()) {
+    <div class="alert alert-success" role="status">{{ successMessage() }}</div>
+  }
+
   @if (action(); as step) {
     <section>
-      <h3>{{ step === 'deliver' ? 'Entrega' : 'Devolución' }}</h3>
-      <label>Agregar evidencia de {{ step === 'deliver' ? 'entrega' : 'devolución' }}
-        <input type="file" accept="image/jpeg,image/png,image/webp" [disabled]="busy()"
-          (change)="upload($event, step)" />
-      </label>
-      @if (owner()) {
-        <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="generate(step)">Generar código de confirmación</button>
-        @if (qr(); as token) {
-          @if (token.url) { <img class="qr" [src]="token.url" alt="QR de confirmación" /> }
-          <p>Código manual: <strong>{{ token.code }}</strong> · Vence a las {{ token.expiresAt | date:'HH:mm' }}</p>
-        }
+      <h3>{{ step === 'deliver' ? '1. Entrega de la herramienta' : '2. Devolución de la herramienta' }}</h3>
+
+      @if (step === 'return' && !owner() && !showReturnForm()) {
+        <p>La herramienta está actualmente en tu poder. Cuando vayas a devolverla al propietario, pulsa el botón para confirmar la devolución:</p>
+        <button type="button" class="btn btn-primary" (click)="showReturnForm.set(true)">
+          Confirmar devolución (Escanear QR / Código)
+        </button>
       } @else {
-        <video #camera muted playsinline aria-label="Lector QR" [style.display]="scanning() ? 'block' : 'none'"></video>
-        @if (scanning()) {
-          <button type="button" class="btn btn-outline" (click)="stopCamera()">Cerrar cámara</button>
+        <label>Agregar evidencia de {{ step === 'deliver' ? 'entrega' : 'devolución' }}
+          <input type="file" accept="image/jpeg,image/png,image/webp" [disabled]="busy()"
+            (change)="upload($event, step)" />
+        </label>
+        @if (owner()) {
+          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="generate(step)">
+            {{ step === 'deliver' ? 'Generar código QR de entrega' : 'Generar código QR de devolución' }}
+          </button>
+          @if (qr(); as token) {
+            @if (token.url) { <img class="qr" [src]="token.url" alt="QR de confirmación" /> }
+            <p>Código manual: <strong>{{ token.code }}</strong> · Vence a las {{ token.expiresAt | date:'HH:mm' }}</p>
+          }
         } @else {
-          <button type="button" class="btn btn-outline" (click)="startCamera(step)">Escanear QR</button>
+          <video #camera muted playsinline aria-label="Lector QR" [style.display]="scanning() ? 'block' : 'none'"></video>
+          @if (scanning()) {
+            <button type="button" class="btn btn-outline" (click)="stopCamera()">Cerrar cámara</button>
+          } @else {
+            <button type="button" class="btn btn-outline" (click)="startCamera(step)">Escanear QR</button>
+          }
+          <form (ngSubmit)="confirm(step)">
+            <label>Código manual <input name="code" [(ngModel)]="manual" maxlength="12" autocomplete="off" required /></label>
+            <button type="submit" class="btn btn-primary" [disabled]="busy() || !manual.trim()">Confirmar {{ step === 'deliver' ? 'entrega' : 'devolución' }}</button>
+          </form>
         }
-        <form (ngSubmit)="confirm(step)">
-          <label>Código manual <input name="code" [(ngModel)]="manual" maxlength="12" autocomplete="off" required /></label>
-          <button type="submit" class="btn btn-primary" [disabled]="busy() || !manual.trim()">Confirmar {{ step === 'deliver' ? 'entrega' : 'devolución' }}</button>
-        </form>
       }
     </section>
   }

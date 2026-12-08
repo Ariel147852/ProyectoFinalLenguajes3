@@ -52,6 +52,8 @@ export class LoanFollowUpComponent {
   protected readonly scanning = signal(false);
   protected readonly details = signal<Progress | null>(null);
   protected readonly error = signal('');
+  protected readonly successMessage = signal('');
+  protected readonly showReturnForm = signal(false);
   protected readonly busy = signal(false);
   protected readonly qr = signal<{ code: string; url: string; expiresAt: string; action: Handoff } | null>(null);
   protected readonly photo = signal('');
@@ -186,6 +188,12 @@ export class LoanFollowUpComponent {
     this.send('/confirm/' + action, { code: this.manual.trim() }, () => {
       this.manual = '';
       this.stopCamera();
+      this.showReturnForm.set(false);
+      this.successMessage.set(
+        action === 'deliver'
+          ? '✓ ¡Entrega confirmada! La herramienta ya figura en tu poder.'
+          : '✓ ¡Devolución confirmada! El préstamo ha finalizado correctamente.'
+      );
     });
   }
 
@@ -252,6 +260,7 @@ export class LoanFollowUpComponent {
     this.http.post(this.url() + path, payload).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: () => {
         this.busy.set(false);
+        this.error.set('');
         complete?.();
         this.load(this.loan()._id);
         this.updated.emit();
