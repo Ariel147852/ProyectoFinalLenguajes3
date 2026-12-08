@@ -23,6 +23,9 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   userLng = -78.4678;
   radiusKm = 10;
   selectedCategory = 'todas';
+  availability = 'all';
+  sector = '';
+  selected = signal<Tool | null>(null);
 
   tools = signal<Tool[]>([]);
   isLoading = signal<boolean>(false);
@@ -59,7 +62,16 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       this.resizeObserver.observe(this.map.getContainer());
     }
     this.detectUserLocation();
-    this.chatService.changes('tools').pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadNearbyTools(false));
+    this.loadCategories();
+    this.chatService.changes('categories').pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadCategories());
+    this.chatService.changes('tools', 'availability', 'user-names').pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadNearbyTools(false));
+  }
+
+  private loadCategories(): void {
+    this.toolService.getCategories().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({ data }) => this.categories = [{ id: 'todas', label: 'Todas' }, ...data.map(item => ({ id: item.slug, label: item.label }))],
+      error: () => {}
+    });
   }
 
   ngOnDestroy(): void {
@@ -73,11 +85,29 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   private initMap(): void {
     this.map = L.map('main-map').setView([this.userLat, this.userLng], 13);
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© OpenStreetMap contributors | Tool Library'
+    const googleStreets = L.tileLayer('https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+      maxZoom: 20,
+      subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+      attribution: '© Google Maps | Tool Library'
     }).addTo(this.map);
 
+    const googleHybrid = L.tileLayer('https://{s}.google.com/vt/lyrs=s,h&x={x}&y={y}&z={z}', {
+      maxZoom: 20,
+      subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+      attribution: '© Google Maps Satélite | Tool Library'
+    });
+
+    L.control.layers(
+      {
+        '🗺️ Google Maps': googleStreets,
+        '🛰️ Satélite': googleHybrid
+      },
+      undefined,
+      { position: 'topright' }
+    ).addTo(this.map);
+
     this.toolsLayerGroup.addTo(this.map);
+    this.map.on('zoomend', () => this.renderToolMarkers());
   }
 
   private detectUserLocation(): void {
@@ -143,14 +173,15 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
     this.nearbyRequest?.unsubscribe();
 
     this.nearbyRequest = this.toolService
-      .getNearbyTools(this.userLat, this.userLng, this.radiusKm, this.selectedCategory)
+      .getNearbyTools(this.userLat, this.userLng, this.radiusKm, this.selectedCategory, this.availability, this.sector)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
           this.isLoading.set(false);
           if (res.success && res.data) {
             this.tools.set(res.data);
-            this.toolsLayerGroup.clearLayers();
+            const id = this.selected()?._id;
+            this.selected.set(res.data.find(tool => tool._id === id) ?? null);
             this.renderToolMarkers();
           }
           this.cdr.markForCheck();
@@ -163,41 +194,43 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   }
 
   private renderToolMarkers(): void {
-    if (!this.map) return;
-
-    this.tools().forEach((tool) => {
+    const map = this.map;
+    if (!map) return;
+    this.toolsLayerGroup.clearLayers();
+    const groups = new Map<string, Tool[]>();
+    for (const tool of this.tools()) {
       const [lng, lat] = tool.ubicacion.coordinates;
-
-      const customPin = L.divIcon({
-        className: 'custom-tool-pin-wrapper',
-        html: `
-          <div class="tool-map-pin"><div class="ui-pin-center"></div></div>
-        `,
-        iconSize: [38, 38],
-        iconAnchor: [19, 38],
-        popupAnchor: [0, -38]
+      const point = map.project([lat, lng]);
+      const key = map.getZoom() < 16 ? Math.floor(point.x / 54) + ':' + Math.floor(point.y / 54) : tool._id;
+      const group = groups.get(key) ?? [];
+      group.push(tool);
+      groups.set(key, group);
+    }
+    const colors: Record<string, string> = {
+      electricas: '#b45309', manuales: '#1d4ed8', jardineria: '#047857',
+      construccion: '#9a3412', fontaneria: '#0369a1', pintura: '#7e22ce'
+    };
+    for (const group of groups.values()) {
+      const bounds = L.latLngBounds(group.map(tool => {
+        const [lng, lat] = tool.ubicacion.coordinates;
+        return [lat, lng];
+      }));
+      const item = group[0];
+      const color = group.length > 1 ? '#0f172a' : colors[item.categoria] ?? '#334155';
+      const content = group.length > 1 ? String(group.length) : '';
+      const icon = L.divIcon({
+        className: 'tool-marker',
+        html: '<span style="display:grid;place-items:center;background:' + color +
+          ';color:white;border:2px solid white;border-radius:50%;width:28px;height:28px;font-weight:700">' + content + '</span>',
+        iconSize: [28, 28], iconAnchor: [14, 14]
       });
-
-      const marker = L.marker([lat, lng], { icon: customPin });
-
-      const popupContent = `
-        <div style="font-family: inherit; min-width: 210px; padding: 4px;">
-          <span style="font-size: 11px; font-weight: 800; color: #b45309; text-transform: uppercase;">
-            ${tool.categoria}
-          </span>
-          <h4 style="margin: 4px 0 6px; font-size: 14px; font-weight: 700; color: #0f172a;">${tool.nombre}</h4>
-          <p style="margin: 0 0 8px; font-size: 12px; color: #64748b;"> ${tool.direccionZona}</p>
-          <div style="border-top: 1px solid #f1f5f9; padding-top: 8px;">
-            <a href="/tools/${tool._id}" style="display: block; text-align: center; padding: 6px 12px; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; text-decoration: none; border-radius: 6px; font-size: 12px; font-weight: 700;">
-              Ver y Reservar
-            </a>
-          </div>
-        </div>
-      `;
-
-      marker.bindPopup(popupContent);
+      const marker = L.marker(bounds.getCenter(), { icon, title: group.length > 1 ? group.length + ' herramientas' : item.nombre });
+      marker.on('click', () => {
+        if (group.length > 1) map.fitBounds(bounds, { maxZoom: 16, padding: [36, 36] });
+        else this.selected.set(item);
+      });
       this.toolsLayerGroup.addLayer(marker);
-    });
+    }
   }
 
   onFiltersApply(): void {
