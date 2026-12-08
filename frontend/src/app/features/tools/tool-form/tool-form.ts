@@ -1,6 +1,6 @@
 import { ChatService } from '../../../core/services/chat.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DestroyRef, Component, OnInit, OnDestroy, signal } from '@angular/core';
+import { DestroyRef, Component, OnInit, OnDestroy, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -58,6 +58,8 @@ export class ToolFormComponent implements OnInit, OnDestroy {
   errorMessage = '';
   subStatus = signal<SubscriptionStatus | null>(null);
 
+  private readonly sanitizer = inject(DomSanitizer);
+
   // Google Maps Embed & Geocodificación
   googleMapUrl = signal<SafeResourceUrl>(this.buildGoogleMapUrl('Quito, Ecuador'));
   isGeocoding = signal<boolean>(false);
@@ -84,8 +86,7 @@ export class ToolFormComponent implements OnInit, OnDestroy {
     private toolService: ToolService,
     private paymentService: PaymentService,
     private route: ActivatedRoute,
-    private router: Router,
-    private sanitizer: DomSanitizer
+    private router: Router
   ) {}
 
   ngOnInit(): void {
