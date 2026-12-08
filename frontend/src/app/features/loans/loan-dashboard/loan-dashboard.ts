@@ -159,7 +159,7 @@ export class LoanDashboardComponent implements OnInit, OnDestroy {
       const device = loan.herramientaId;
       const peer = loan[other];
       const closed = ['devuelto', 'cancelado', 'rechazado'].includes(loan.estado);
-      if (this.view === 'history' && !closed || this.view === 'reservations' && loan.estado !== 'aprobado') return false;
+      if (this.view === 'history' && !closed) return false;
       const late = loan.estado === 'en_curso' && new Date(loan.fechaFin).getTime() < this.today();
       return (!status || (status === 'late' ? late : loan.estado === status)) &&
         (!tool || (typeof device !== 'string' && device?.nombre.toLowerCase().includes(tool.toLowerCase()))) &&
