@@ -1,3 +1,6 @@
+import { LoanFollowUpComponent } from '../loan-follow-up';
+import { ActivatedRoute } from '@angular/router';
+import { computed } from '@angular/core';
 import { ChatService } from '../../../core/services/chat.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DestroyRef } from '@angular/core';
@@ -12,11 +15,18 @@ import { Loan } from '../../../core/models/loan.model';
 @Component({
   selector: 'app-loan-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, LoanFollowUpComponent],
   templateUrl: './loan-dashboard.html',
   styleUrls: ['./loan-dashboard.css']
 })
 export class LoanDashboardComponent implements OnInit, OnDestroy {
+  readonly selectedId = signal('');
+  private readonly filters = signal({ status: '', tool: '', person: '', from: '', to: '' });
+  readonly selectedLoan = computed(() => [...this.borrowedLoans(), ...this.lentLoans()].find(loan => loan._id === this.selectedId()));
+  readonly visibleBorrowed = computed(() => this.filterLoans(this.borrowedLoans(), 'propietarioId'));
+  readonly visibleLent = computed(() => this.filterLoans(this.lentLoans(), 'solicitanteId'));
+  get view(): string { return this.route.snapshot.data['loanView'] || ''; }
+
   activeTab = signal<'borrowed' | 'lent'>('borrowed');
 
   borrowedLoans = signal<Loan[]>([]);
@@ -28,6 +38,7 @@ export class LoanDashboardComponent implements OnInit, OnDestroy {
 
   // Reloj de 15 minutos en tiempo real
   now = signal<number>(Date.now());
+  readonly today = computed(() => new Date(this.now()).setHours(0, 0, 0, 0));
   private timerSubscription: any;
 
   // Modal para que el prestatario pague y suba comprobante
@@ -44,6 +55,7 @@ export class LoanDashboardComponent implements OnInit, OnDestroy {
   private loanRequests = new Subscription();
 
   constructor(
+    private route: ActivatedRoute,
     private destroyRef: DestroyRef,
     private chatService: ChatService,
     private loanService: LoanService,
@@ -51,8 +63,12 @@ export class LoanDashboardComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const id = params.get('loan');
+      if (id) this.selectedId.set(id);
+    });
     this.loadData();
-    this.chatService.changes('loans').pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadData(false));
+    this.chatService.changes('loans', 'tools', 'user-names').pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadData(false));
     // Reloj actualizador cada segundo
     this.timerSubscription = setInterval(() => {
       this.now.set(Date.now());
@@ -60,6 +76,7 @@ export class LoanDashboardComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.loanRequests.unsubscribe();
     if (this.timerSubscription) {
       clearInterval(this.timerSubscription);
     }
@@ -130,6 +147,29 @@ export class LoanDashboardComponent implements OnInit, OnDestroy {
         checkBothDone();
       }
     }));
+  }
+
+  filter(field: 'status' | 'tool' | 'person' | 'from' | 'to', value: string): void {
+    this.filters.update(filters => ({ ...filters, [field]: value }));
+  }
+
+  private filterLoans(loans: Loan[], other: 'propietarioId' | 'solicitanteId'): Loan[] {
+    const { status, tool, person, from, to } = this.filters();
+    return loans.filter(loan => {
+      const device = loan.herramientaId;
+      const peer = loan[other];
+      const closed = ['devuelto', 'cancelado', 'rechazado'].includes(loan.estado);
+      if (this.view === 'history' && !closed || this.view === 'reservations' && loan.estado !== 'aprobado') return false;
+      const late = loan.estado === 'en_curso' && new Date(loan.fechaFin).getTime() < this.today();
+      return (!status || (status === 'late' ? late : loan.estado === status)) &&
+        (!tool || (typeof device !== 'string' && device?.nombre.toLowerCase().includes(tool.toLowerCase()))) &&
+        (!person || (typeof peer !== 'string' && peer?.nombre.toLowerCase().includes(person.toLowerCase()))) &&
+        (!from || loan.fechaFin.slice(0, 10) >= from) && (!to || loan.fechaInicio.slice(0, 10) <= to);
+    });
+  }
+
+  openConversation(id: string): void {
+    this.chatService.openLoan(id);
   }
 
   switchTab(tab: 'borrowed' | 'lent'): void {
@@ -254,43 +294,10 @@ export class LoanDashboardComponent implements OnInit, OnDestroy {
     this.activeVoucherModal.set(null);
   }
 
-  onDeliver(loanId: string): void {
-    this.loanService.deliverLoan(loanId).subscribe({
-      next: (res) => {
-        if (res.success) {
-          this.feedback.set('Entrega registrada: la herramienta está en curso de uso');
-          this.feedbackType.set('success');
-          this.loadData();
-        }
-      },
-      error: (err) => {
-        this.feedback.set(err.error?.message || 'Error al registrar entrega');
-        this.feedbackType.set('error');
-        this.cdr.markForCheck();
-      }
-    });
-  }
-
-  onReturn(loanId: string): void {
-    this.loanService.returnLoan(loanId).subscribe({
-      next: (res) => {
-        if (res.success) {
-          this.feedback.set('Devolución confirmada con éxito. ¡Gracias por compartir!');
-          this.feedbackType.set('success');
-          this.loadData();
-        }
-      },
-      error: (err) => {
-        this.feedback.set(err.error?.message || 'Error al registrar devolución');
-        this.feedbackType.set('error');
-        this.cdr.markForCheck();
-      }
-    });
-  }
-
   @HostListener('document:keydown.escape')
   onEscape(): void {
     if (this.activePaymentModal()) this.closePaymentModal();
     if (this.activeVoucherModal()) this.closeVoucherModal();
+    if (this.selectedId()) this.selectedId.set('');
   }
 }

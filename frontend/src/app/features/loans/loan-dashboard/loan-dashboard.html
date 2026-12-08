@@ -1,17 +1,28 @@
 <div class="loans-page-container">
   <div class="loans-header">
     <div class="header-badge">Gestión y Trazabilidad</div>
-    <h1>Préstamos Comunitarios y Pagos</h1>
+    <h1>{{ view === 'history' ? 'Historial de préstamos' : view === 'reservations' ? 'Mis reservaciones' : 'Mis préstamos' }}</h1>
     <p>Administra los pedidos de tus herramientas y gestiona los pagos con reloj de 15 minutos y código QR DeUna</p>
   </div>
 
+  <div class="loan-filters">
+    <label>Estado <select (change)="filter('status', $any($event.target).value)">
+      <option value="">Todos</option><option value="pendiente">Pendiente</option><option value="aprobado">Aceptado o reservado</option>
+      <option value="en_curso">En préstamo</option><option value="late">Atrasado</option><option value="devuelto">Finalizado</option>
+      <option value="rechazado">Rechazado</option><option value="cancelado">Cancelado</option>
+    </select></label>
+    <label>Herramienta <input type="search" (input)="filter('tool', $any($event.target).value)" /></label>
+    <label>Participante <input type="search" (input)="filter('person', $any($event.target).value)" /></label>
+    <label>Desde <input type="date" (input)="filter('from', $any($event.target).value)" /></label>
+    <label>Hasta <input type="date" (input)="filter('to', $any($event.target).value)" /></label>
+  </div>
   <div class="tabs-nav">
     <button
       class="tab-btn"
       [class.active]="activeTab() === 'borrowed'"
       (click)="switchTab('borrowed')"
     >
-       Mis Solicitudes de Préstamo (Prestatario)
+       Préstamos recibidos
       @if (borrowedLoans().length > 0) {
         <span class="tab-count-badge">{{ borrowedLoans().length }}</span>
       }
@@ -21,7 +32,7 @@
       [class.active]="activeTab() === 'lent'"
       (click)="switchTab('lent')"
     >
-       Préstamos de mis Herramientas (Prestamista)
+       Préstamos realizados
       @if (lentLoans().length > 0) {
         <span class="tab-count-badge">{{ lentLoans().length }}</span>
       }
@@ -45,7 +56,7 @@
   } @else {
     <!-- TAB 1: MIS SOLICITUDES (SOY PRESTATARIO) -->
     @if (activeTab() === 'borrowed') {
-      @if (borrowedLoans().length === 0) {
+      @if (visibleBorrowed().length === 0) {
         <div class="empty-state">
           <p>Aún no has solicitado ningún préstamo de herramientas.</p>
           <a routerLink="/catalog" class="btn btn-primary">Ir al Catálogo de Herramientas</a>
@@ -64,7 +75,7 @@
               </tr>
             </thead>
             <tbody>
-              @for (loan of borrowedLoans(); track loan._id) {
+              @for (loan of visibleBorrowed(); track loan._id) {
                 @let time = getTimeRemaining(loan);
                 <tr [class.row-expired]="loan.estado === 'pendiente' && loan.estadoPago === 'pendiente_pago' && time.expired">
                   <td>
@@ -120,6 +131,8 @@
                     }
                   </td>
                   <td>
+                    <button type="button" class="btn btn-sm btn-outline" (click)="openConversation(loan._id)">Enviar mensaje</button>
+                    <button type="button" class="btn btn-sm btn-outline" (click)="selectedId.set(loan._id)">Seguimiento</button>
                     @if (loan.estado === 'pendiente' && loan.estadoPago === 'pendiente_pago' && !time.expired) {
                       <button
                         type="button"
@@ -152,7 +165,7 @@
 
     <!-- TAB 2: PRÉSTAMOS DE MIS HERRAMIENTAS (SOY PRESTADOR / PROPIETARIO) -->
     @if (activeTab() === 'lent') {
-      @if (lentLoans().length === 0) {
+      @if (visibleLent().length === 0) {
         <div class="empty-state">
           <p>No tienes solicitudes de préstamo pendientes sobre tus herramientas publicadas.</p>
         </div>
@@ -169,7 +182,7 @@
               </tr>
             </thead>
             <tbody>
-              @for (loan of lentLoans(); track loan._id) {
+              @for (loan of visibleLent(); track loan._id) {
                 <tr>
                   <td>
                     <strong>{{ $any(loan.herramientaId)?.nombre || 'Herramienta' }}</strong>
@@ -206,6 +219,8 @@
                     }
                   </td>
                   <td>
+                    <button type="button" class="btn btn-sm btn-outline" (click)="openConversation(loan._id)">Enviar mensaje</button>
+                    <button type="button" class="btn btn-sm btn-outline" (click)="selectedId.set(loan._id)">Seguimiento</button>
                     <!-- Acciones según estado -->
                     @if (loan.estado === 'pendiente') {
                       @if (loan.estadoPago === 'pendiente_validacion') {
@@ -233,13 +248,13 @@
                     }
 
                     @if (loan.estado === 'aprobado') {
-                      <button (click)="onDeliver(loan._id)" class="btn btn-sm btn-primary">
+                      <button (click)="selectedId.set(loan._id)" class="btn btn-sm btn-primary">
                          Registrar Entrega / Retiro
                       </button>
                     }
 
                     @if (loan.estado === 'en_curso') {
-                      <button (click)="onReturn(loan._id)" class="btn btn-sm btn-success">
+                      <button (click)="selectedId.set(loan._id)" class="btn btn-sm btn-success">
                          Confirmar Devolución
                       </button>
                     }
@@ -405,6 +420,15 @@
           </div>
         </form>
       </div>
+    </div>
+  </div>
+}
+
+<!-- MODAL DE SEGUIMIENTO DEL PRÉSTAMO (QR, EVIDENCIAS, HISTORIAL) -->
+@if (selectedLoan(); as loan) {
+  <div class="modal-backdrop" (click)="selectedId.set('')">
+    <div class="follow-up-modal" (click)="$event.stopPropagation()">
+      <app-loan-follow-up [loan]="loan" [today]="today()" (closed)="selectedId.set('')" />
     </div>
   </div>
 }
