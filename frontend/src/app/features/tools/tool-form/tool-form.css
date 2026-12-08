@@ -48,10 +48,6 @@
   gap: 0.85rem;
 }
 
-.warning-icon {
-  font-size: 1.8rem;
-}
-
 .warning-info strong {
   display: block;
   color: #92400e;
@@ -95,6 +91,123 @@
   outline: none;
 }
 
+/* Zona Drag & Drop para Imagen */
+.image-dropzone {
+  margin-top: 0.65rem;
+  border: 2px dashed #cbd5e1;
+  border-radius: 0.75rem;
+  background: #f8fafc;
+  padding: 1.25rem;
+  transition: all 0.2s ease;
+}
+
+.image-dropzone:hover,
+.image-dropzone.dragging {
+  border-color: #d97706;
+  background: #fffbeb;
+}
+
+.file-input-hidden {
+  display: none;
+}
+
+.dropzone-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.35rem;
+  cursor: pointer;
+}
+
+.dropzone-icon {
+  font-size: 1.85rem;
+}
+
+.dropzone-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.dropzone-hint {
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.image-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.tool-preview-img {
+  width: 96px;
+  height: 76px;
+  object-fit: cover;
+  border-radius: 0.5rem;
+  border: 1px solid #cbd5e1;
+  background: white;
+}
+
+.image-preview-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 180px;
+}
+
+.preview-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #059669;
+  word-break: break-all;
+}
+
+.preview-subtitle {
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.preview-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.btn-change-img {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #d97706;
+  cursor: pointer;
+}
+
+.btn-change-img:hover {
+  text-decoration: underline;
+}
+
+.btn-clear-img {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #dc2626;
+  cursor: pointer;
+}
+
+.btn-clear-img:hover {
+  text-decoration: underline;
+}
+
+.image-error-msg {
+  color: #dc2626;
+  font-size: 0.8rem;
+  margin-top: 0.35rem;
+}
+
 .map-picker-section {
   display: flex;
   flex-direction: column;
@@ -109,6 +222,8 @@
   font-size: 0.88rem;
   font-weight: 500;
   color: #334155;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .coords-display {
@@ -121,7 +236,7 @@
 }
 
 .picker-map-frame {
-  height: 280px;
+  height: 310px;
   border-radius: 0.5rem;
   border: 1px solid #cbd5e1;
   overflow: hidden;
@@ -136,4 +251,3 @@
   padding-top: 1.5rem;
   border-top: 1px solid #f1f5f9;
 }
-

@@ -1,7 +1,7 @@
 <div class="form-container">
   <div class="form-card">
     <div class="form-header">
-      <h2>Publicar Herramienta para la Comunidad</h2>
+      <h2>{{ editId ? 'Editar herramienta' : 'Publicar herramienta para la comunidad' }}</h2>
       <p>Comparte un equipo que tengas en casa y ayuda a tus vecinos a completar sus proyectos</p>
     </div>
 
@@ -9,7 +9,6 @@
     @if (!sub.puedePublicar) {
     <div class="subscription-warning-box">
       <div class="warning-info">
-
         <div>
           <strong>Publicación Pausada:</strong>
           @if (sub.motivoBloqueo === 'sin_suscripcion') {
@@ -21,7 +20,7 @@
         </div>
       </div>
       <a routerLink="/subscription" class="btn btn-primary btn-sm">
-         Ver Métodos de Pago y Suscribirme
+        Ver Métodos de Pago y Suscribirme
       </a>
     </div>
     }
@@ -31,7 +30,7 @@
     <div class="alert alert-error">{{ errorMessage }}</div>
     }
 
-    <form (ngSubmit)="onSubmit()" class="tool-editor-form">
+    <form (ngSubmit)="onSubmit()" class="tool-editor-form" novalidate>
       <div class="form-row">
         <div class="form-group flex-2">
           <label for="nombre">Nombre de la Herramienta *</label>
@@ -74,23 +73,70 @@
         <div class="form-group flex-1">
           <label for="direccionZona">Barrio o Zona de Retiro *</label>
           <input type="text" id="direccionZona" name="direccionZona" [(ngModel)]="direccionZona"
-            placeholder="Ej: Sector La Floresta" required />
+            (input)="onDireccionChange()" placeholder="Ej: Quitumbe, La Floresta..." required />
         </div>
       </div>
 
+      <!-- Fotografía: URL o Arrastrar y Soltar Imagen -->
       <div class="form-group">
-        <label for="imagenUrl">URL de Fotografía (Opcional)</label>
+        <label for="imagenUrl">Fotografía de la Herramienta (URL o Arrastra una imagen)</label>
         <input type="url" id="imagenUrl" name="imagenUrl" [(ngModel)]="imagenUrl"
-          placeholder="https://images.unsplash.com/photo-..." />
+          placeholder="Pega una URL (https://...) o arrastra una imagen abajo" />
+
+        <div class="image-dropzone" [class.dragging]="isDraggingOver()" (dragover)="onDragOver($event)"
+          (dragleave)="onDragLeave($event)" (drop)="onDrop($event)">
+          <input type="file" id="toolImageFile" class="file-input-hidden" accept="image/*"
+            (change)="onFileSelected($event)" />
+
+          @if (imagenUrl) {
+          <div class="image-preview-row">
+            <img [src]="imagenUrl" alt="Vista previa de herramienta" class="tool-preview-img" />
+            <div class="image-preview-info">
+              <span class="preview-title">{{ uploadedFileName() || 'Imagen cargada lista para publicar' }}</span>
+              <span class="preview-subtitle">También puedes arrastrar otra imagen encima para reemplazarla</span>
+              <div class="preview-actions">
+                <label for="toolImageFile" class="btn-change-img">Cambiar imagen</label>
+                <button type="button" (click)="clearImage()" class="btn-clear-img">Quitar</button>
+              </div>
+            </div>
+          </div>
+          } @else {
+          <label for="toolImageFile" class="dropzone-prompt">
+            <span class="dropzone-icon">🖼️</span>
+            <span class="dropzone-title">Arrastra y suelta una imagen aquí, o haz clic para seleccionarla</span>
+            <span class="dropzone-hint">Formatos: PNG, JPG, WEBP (máx. 8 MB)</span>
+          </label>
+          }
+        </div>
+
+        @if (imageError()) {
+        <span class="image-error-msg">{{ imageError() }}</span>
+        }
       </div>
 
-      <!-- Map Coordinate Picker Section -->
+      <!-- Google Maps Coordinate Picker Section -->
       <div class="map-picker-section">
         <div class="picker-label-row">
-          <label>Ubicación Geográfica en el Mapa (Haz clic o arrastra el marcador)</label>
-          <span class="coords-display">Lat: {{ latitud }}, Lng: {{ longitud }}</span>
+          <label>Ubicación en Google Maps (Se marca automáticamente al escribir el barrio o dirección)</label>
+          <span class="coords-display">
+            @if (isGeocoding()) {
+            Buscando ubicación...
+            } @else {
+            Lat: {{ latitud }}, Lng: {{ longitud }}
+            }
+          </span>
         </div>
-        <div id="picker-map" class="picker-map-frame"></div>
+        <div class="picker-map-frame">
+          <iframe
+            [src]="googleMapUrl()"
+            width="100%"
+            height="100%"
+            style="border:0;"
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            title="Ubicación en Google Maps">
+          </iframe>
+        </div>
       </div>
 
       <div class="form-actions">
@@ -100,7 +146,7 @@
           @if (isLoading) {
           <span>Publicando...</span>
           } @else {
-          <span>Publicar Herramienta</span>
+          <span>{{ editId ? 'Guardar cambios' : 'Publicar herramienta' }}</span>
           }
         </button>
       </div>
