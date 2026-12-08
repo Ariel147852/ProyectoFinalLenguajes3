@@ -1,10 +1,21 @@
 import { notifyDataChanged } from '../config/socket';
 import { Request, Response, NextFunction } from 'express';
-import { Tool, ToolCategory } from '../models/Tool';
+import { canPublishCategory, listCategories } from '../models/Category';
+import { ITool, Tool } from '../models/Tool';
 import { Loan } from '../models/Loan';
 import { User } from '../models/User';
 import { ApiResponse } from '../views/apiResponse';
+import { isObjectIdOrHexString } from 'mongoose';
+import { Incident } from '../models/Incident';
 import { AuthenticatedRequest } from '../middlewares/authMiddleware';
+
+function publicTool(tool: ITool, viewer?: string) {
+  const data = tool.toJSON();
+  delete data.moderatedAt;
+  const owner = tool.populated('propietarioId') ?? tool.propietarioId;
+  if (String(owner) === viewer) return data;
+  return { ...data, ubicacion: { ...data.ubicacion, coordinates: tool.ubicacion.coordinates.map((value: number) => Math.round(value * 100) / 100) } };
+}
 
 export const getTools = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -31,9 +42,17 @@ export const getTools = async (req: Request, res: Response, next: NextFunction):
       Tool.countDocuments(filter)
     ]);
 
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const booked = await Loan.distinct('herramientaId', {
+      herramientaId: { $in: tools.map(tool => tool._id) },
+      $or: [{ estado: 'en_curso' }, { estado: 'aprobado', fechaInicio: { $lte: today }, fechaFin: { $gte: today } }]
+    });
+    const busy = new Set(booked.map(String));
+
     ApiResponse.success({
       res,
-      data: tools,
+      data: tools.map(tool => ({ ...publicTool(tool, (req as AuthenticatedRequest).user?.id), reservadaHoy: busy.has(tool.id) })),
       meta: {
         total,
         page: Number(page),
@@ -48,51 +67,91 @@ export const getTools = async (req: Request, res: Response, next: NextFunction):
 
 export const getNearbyTools = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const { lat, lng, maxDistanceKm = 10, categoria } = req.query;
-
-    if (!lat || !lng) {
-      ApiResponse.error({
-        res,
-        statusCode: 400,
-        message: 'Las coordenadas de latitud (lat) y longitud (lng) son obligatorias'
-      });
-      return;
+    const lat = Number(req.query.lat);
+    const lng = Number(req.query.lng);
+    const distance = Number(req.query.maxDistanceKm ?? 10);
+    const { categoria, disponibilidad, sector } = req.query;
+    if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lng) || Math.abs(lng) > 180 ||
+        !Number.isFinite(distance) || distance < 1 || distance > 30) {
+      return void ApiResponse.error({ res, statusCode: 400, message: 'Ubicación o distancia inválida' });
     }
 
-    const latitude = parseFloat(lat as string);
-    const longitude = parseFloat(lng as string);
-    const maxMeters = parseFloat(maxDistanceKm as string) * 1000;
-
-    const filter: any = {
-      activa: true,
-      ubicacion: {
-        $near: {
-          $geometry: {
-            type: 'Point',
-            // Convención MongoDB: [longitud, latitud]
-            coordinates: [longitude, latitude]
-          },
-          $maxDistance: maxMeters
-        }
-      }
-    };
-
-    if (categoria && categoria !== 'todas') {
-      filter.categoria = categoria;
+    const hasSector = typeof sector === 'string' && sector.trim().length > 0;
+    const filter: Record<string, unknown> = { activa: true };
+    if (!hasSector) {
+      filter.ubicacion = { $near: { $geometry: { type: 'Point', coordinates: [lng, lat] }, $maxDistance: distance * 1000 + 1600 } };
     }
-
-    const tools = await Tool.find(filter)
-      .populate('propietarioId', 'nombre reputacionPromedio direccionZona')
-      .limit(50);
-
-    ApiResponse.success({
-      res,
-      message: `Se encontraron ${tools.length} herramientas cercanas`,
-      data: tools
+    if (typeof categoria === 'string' && categoria !== 'todas') filter.categoria = categoria;
+    if (hasSector) {
+      const normalized = (sector as string)
+        .trim()
+        .slice(0, 80)
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')
+        .replace(/[a]/gi, '[aá]')
+        .replace(/[e]/gi, '[eé]')
+        .replace(/[i]/gi, '[ií]')
+        .replace(/[o]/gi, '[oó]')
+        .replace(/[u]/gi, '[uúü]')
+        .replace(/[n]/gi, '[nñ]');
+      filter.direccionZona = new RegExp(normalized, 'i');
+    }
+    const tools = await Tool.find(filter).populate('propietarioId', 'nombre reputacionPromedio').limit(150);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const booked = await Loan.distinct('herramientaId', {
+      herramientaId: { $in: tools.map(tool => tool._id) },
+      $or: [{ estado: 'en_curso' }, { estado: 'aprobado', fechaInicio: { $lte: today }, fechaFin: { $gte: today } }]
     });
-  } catch (error) {
-    next(error);
-  }
+    const busy = new Set(booked.map(String));
+    const radians = (value: number) => value * Math.PI / 180;
+
+    const result = tools.map(tool => {
+      const data = publicTool(tool);
+      const [toolLng, toolLat] = data.ubicacion.coordinates;
+      const a = Math.sin(radians(toolLat - lat) / 2) ** 2 +
+        Math.cos(radians(lat)) * Math.cos(radians(toolLat)) * Math.sin(radians(toolLng - lng) / 2) ** 2;
+      const distanceKm = 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(a)));
+      return { ...data, distanceKm, reservadaHoy: busy.has(tool.id) };
+    }).filter(tool => (hasSector || tool.distanceKm <= distance) &&
+      (disponibilidad === 'available' ? !tool.reservadaHoy : disponibilidad === 'busy' ? tool.reservadaHoy : true))
+      .sort((a, b) => a.distanceKm - b.distanceKm)
+      .map(tool => ({ ...tool, distanceKm: Math.round(tool.distanceKm * 10) / 10 }));
+    ApiResponse.success({ res, data: result });
+  } catch (error) { next(error); }
+};
+
+export const getToolCategories = async (_req: Request, res: Response, next: NextFunction) => {
+  try { ApiResponse.success({ res, data: await listCategories() }); } catch (error) { next(error); }
+};
+
+export const getOwnTools = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    const tools = await Tool.find({ propietarioId: req.user!.id }).sort({ createdAt: -1 });
+    ApiResponse.success({ res, data: tools });
+  } catch (error) { next(error); }
+};
+
+export const reportTool = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const id = req.params.id;
+    const detail = typeof req.body?.detail === 'string' ? req.body.detail.trim() : '';
+    if (typeof id !== 'string' || !isObjectIdOrHexString(id) || !detail || detail.length > 1000) {
+      return void ApiResponse.error({ res, statusCode: 400, message: 'Indica el motivo del reporte' });
+    }
+    if (!await Tool.exists({ _id: id, activa: true, propietarioId: { $ne: req.user!.id } })) {
+      return void ApiResponse.error({ res, statusCode: 404, message: 'Publicación no disponible para reportar' });
+    }
+    try {
+      await Incident.create({ toolId: id, authorId: req.user!.id, kind: 'publication', detail });
+    } catch (error) {
+      if ((error as { code?: number }).code !== 11000) throw error;
+      return void ApiResponse.error({ res, statusCode: 409, message: 'Ya reportaste esta publicación y el reporte sigue abierto' });
+    }
+    notifyDataChanged('admin-operations', { admins: true });
+    ApiResponse.created({ res, message: 'Reporte enviado a administración' });
+  } catch (error) { next(error); }
 };
 
 export const getToolById = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -105,7 +164,7 @@ export const getToolById = async (req: Request, res: Response, next: NextFunctio
       return;
     }
 
-    ApiResponse.success({ res, data: tool });
+    ApiResponse.success({ res, data: publicTool(tool, (req as AuthenticatedRequest).user?.id) });
   } catch (error) {
     next(error);
   }
@@ -121,13 +180,12 @@ export const getToolAvailability = async (req: Request, res: Response, next: Nex
 
     const busyLoans = await Loan.find({
       herramientaId: id,
-      estado: { $in: ['aprobado', 'en_curso'] },
-      fechaFin: { $gte: today }
+      $or: [{ estado: 'en_curso' }, { estado: 'aprobado', fechaFin: { $gte: today } }]
     }).select('fechaInicio fechaFin estado');
 
     const blockedRanges = busyLoans.map(loan => ({
       inicio: loan.fechaInicio,
-      fin: loan.fechaFin,
+      fin: loan.estado === 'en_curso' && loan.fechaFin < today ? null : loan.fechaFin,
       estado: loan.estado
     }));
 
@@ -233,6 +291,9 @@ export const createTool = async (req: AuthenticatedRequest, res: Response, next:
       }
     }
 
+    if (!await canPublishCategory(categoria)) {
+      return void ApiResponse.error({ res, statusCode: 400, message: 'La categoría no está disponible para publicar' });
+    }
     const tool = await Tool.create({
       propietarioId: req.user?.id,
       nombre,
@@ -255,7 +316,7 @@ export const createTool = async (req: AuthenticatedRequest, res: Response, next:
     ApiResponse.created({
       res,
       message: 'Herramienta publicada exitosamente',
-      data: tool
+      data: publicTool(tool, req.user?.id)
     });
   } catch (error) {
     next(error);
@@ -265,7 +326,7 @@ export const createTool = async (req: AuthenticatedRequest, res: Response, next:
 export const updateTool = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { id } = req.params;
-    const tool = await Tool.findById(id);
+    const tool = await Tool.findById(id).select('+moderatedAt');
 
     if (!tool) {
       ApiResponse.error({ res, statusCode: 404, message: 'Herramienta no encontrada' });
@@ -293,7 +354,12 @@ export const updateTool = async (req: AuthenticatedRequest, res: Response, next:
 
     if (nombre) tool.nombre = nombre;
     if (descripcion) tool.descripcion = descripcion;
-    if (categoria) tool.categoria = categoria;
+    if (categoria && categoria !== tool.categoria) {
+      if (!await canPublishCategory(categoria)) {
+        return void ApiResponse.error({ res, statusCode: 400, message: 'La categoría no está disponible para publicar' });
+      }
+      tool.categoria = categoria;
+    }
     if (estadoFisico) tool.estadoFisico = estadoFisico;
     if (imagenes) tool.imagenes = imagenes;
     if (direccionZona) tool.direccionZona = direccionZona;
@@ -308,6 +374,9 @@ export const updateTool = async (req: AuthenticatedRequest, res: Response, next:
         return;
       }
       tool.maxDiasPrestamo = diasVal;
+    }
+    if (activa === true && tool.moderatedAt && req.user?.rol !== 'admin') {
+      return void ApiResponse.error({ res, statusCode: 403, message: 'La publicación está moderada por administración' });
     }
     if (activa !== undefined) tool.activa = activa;
 
@@ -335,7 +404,7 @@ export const updateTool = async (req: AuthenticatedRequest, res: Response, next:
     ApiResponse.success({
       res,
       message: 'Herramienta actualizada con éxito',
-      data: tool
+      data: publicTool(tool, req.user?.id)
     });
   } catch (error) {
     next(error);
@@ -345,7 +414,7 @@ export const updateTool = async (req: AuthenticatedRequest, res: Response, next:
 export const deleteTool = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { id } = req.params;
-    const tool = await Tool.findById(id);
+    const tool = await Tool.findById(id).select('+moderatedAt');
 
     if (!tool) {
       ApiResponse.error({ res, statusCode: 404, message: 'Herramienta no encontrada' });

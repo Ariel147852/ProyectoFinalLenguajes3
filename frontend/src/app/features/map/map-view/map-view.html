@@ -28,6 +28,8 @@
         </select>
       </div>
 
+      <label>Disponibilidad <select [(ngModel)]="availability" (ngModelChange)="onFiltersApply()"><option value="all">Todas</option><option value="available">Disponibles hoy</option><option value="busy">Reservadas u ocupadas</option></select></label>
+      <label>Sector o barrio <input [(ngModel)]="sector" (ngModelChange)="onSectorChange()" maxlength="80" type="search" placeholder="Ej: Quitumbe, La Floresta..." /></label>
       <button (click)="loadNearbyTools()" class="btn btn-primary btn-block" [disabled]="isLoading()">
         @if (isLoading()) {
           <span>Buscando herramientas...</span>
@@ -56,7 +58,7 @@
               <h4>{{ tool.nombre }}</h4>
               <p> {{ tool.direccionZona }}</p>
             </div>
-            <a [routerLink]="['/tools', tool._id]" class="btn btn-sm btn-outline">Ver</a>
+            <button type="button" class="btn btn-sm btn-outline" (click)="selected.set(tool)">Vista previa</button>
           </div>
         }
       </div>
@@ -65,5 +67,16 @@
 
   <div class="map-canvas-wrapper">
     <div id="main-map" class="map-element"></div>
+    @if (selected(); as tool) {
+      <div class="map-preview">
+        <button type="button" class="btn btn-sm btn-outline" (click)="selected.set(null)" aria-label="Cerrar vista previa">×</button>
+        @if (tool.imagenes[0]; as image) { <img [src]="image" alt="" /> }
+        <strong>{{ tool.nombre }}</strong>
+        <span>{{ tool.categoria | titlecase }} · {{ tool.reservadaHoy ? 'Reservada u ocupada' : 'Disponible hoy' }}</span>
+        <span>{{ tool.distanceKm }} km aprox. · Reputación {{ $any(tool.propietarioId)?.reputacionPromedio | number:'1.1-1' }}/5</span>
+        <a [routerLink]="['/tools',tool._id]" class="btn btn-sm btn-outline">Ver detalles</a>
+        <a [routerLink]="['/tools',tool._id]" fragment="reservar" class="btn btn-sm btn-primary">Solicitar o reservar</a>
+      </div>
+    }
   </div>
 </div>

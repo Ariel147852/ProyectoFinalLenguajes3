@@ -32,6 +32,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   statusMessage = signal<string>('Obteniendo tu ubicación para buscar herramientas cercanas...');
 
   private nearbyRequest?: Subscription;
+  private sectorTimer?: ReturnType<typeof setTimeout>;
   private resizeObserver?: ResizeObserver;
   private map: L.Map | null = null;
   private userMarker: L.Marker | null = null;
@@ -75,6 +76,7 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.sectorTimer) clearTimeout(this.sectorTimer);
     this.resizeObserver?.disconnect();
     if (this.map) {
       this.map.remove();
@@ -183,6 +185,10 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
             const id = this.selected()?._id;
             this.selected.set(res.data.find(tool => tool._id === id) ?? null);
             this.renderToolMarkers();
+            if (this.sector.trim() && res.data.length > 0 && this.map) {
+              const [toolLng, toolLat] = res.data[0].ubicacion.coordinates;
+              this.map.setView([toolLat, toolLng], 14);
+            }
           }
           this.cdr.markForCheck();
         },
@@ -231,6 +237,13 @@ export class MapViewComponent implements AfterViewInit, OnDestroy {
       });
       this.toolsLayerGroup.addLayer(marker);
     }
+  }
+
+  onSectorChange(): void {
+    if (this.sectorTimer) clearTimeout(this.sectorTimer);
+    this.sectorTimer = setTimeout(() => {
+      this.onFiltersApply();
+    }, 300);
   }
 
   onFiltersApply(): void {
