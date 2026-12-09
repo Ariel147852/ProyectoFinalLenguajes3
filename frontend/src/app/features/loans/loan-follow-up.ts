@@ -23,17 +23,19 @@ interface Progress {
   imports: [CommonModule, FormsModule],
   templateUrl: './loan-follow-up.html',
   styles: [`
-    article { margin-block:1rem; padding:clamp(.8rem,2vw,1.5rem); background:var(--bg-card); border:1px solid var(--border-color); border-radius:1rem; }
-    header, .actions { display:flex; flex-wrap:wrap; gap:.7rem; align-items:center; justify-content:space-between; }
-    section { margin-block:1rem; }
-    .tool-photo { width:6rem; aspect-ratio:1; object-fit:cover; border-radius:.6rem; }
-    .timeline { border-left:.2rem solid var(--primary); padding-left:1.6rem; }
-    .timeline li { margin:.35rem 0; }
+    article { margin-block:1rem; padding:clamp(1.25rem,2.5vw,2rem); background:var(--bg-card); border:1px solid var(--border-color); border-radius:1.15rem; box-shadow: 0 20px 45px -10px rgba(15,23,42,0.18); }
+    header, .actions { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; justify-content:space-between; }
+    header { padding-bottom: 1rem; border-bottom: 1px solid var(--border-subtle, #f1f5f9); margin-bottom: 1rem; }
+    h3 { font-size: 1.05rem; margin-bottom: .65rem; color: #0f172a; }
+    section { margin-block:1.15rem; padding: 1rem 1.15rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: .85rem; }
+    .tool-photo { width:6rem; aspect-ratio:1; object-fit:cover; border-radius:.75rem; border: 1px solid #e2e8f0; margin-bottom: .75rem; box-shadow: var(--shadow-xs); }
+    .timeline { border-left:3px solid var(--primary); padding-left:1.5rem; }
+    .timeline li { margin:.45rem 0; font-size: .92rem; color: #334155; }
     .evidence { display:flex; flex-wrap:wrap; gap:.6rem; }
-    video, .photo { display:block; max-width:min(100%,24rem); max-height:25rem; }
-    .qr { width:12rem; height:12rem; display:block; }
-    form { display:grid; gap:.6rem; max-width:30rem; margin:.6rem 0; }
-    label { display:grid; gap:.25rem; }
+    video, .photo { display:block; max-width:min(100%,24rem); max-height:25rem; border-radius: .75rem; margin-top: .75rem; box-shadow: var(--shadow-sm); }
+    .qr { width:13rem; height:13rem; display:block; padding: .65rem; background: white; border: 1px solid #e2e8f0; border-radius: .85rem; margin: .85rem 0; box-shadow: var(--shadow-sm); }
+    form { display:grid; gap:.75rem; max-width:30rem; margin:.75rem 0; }
+    label { display:grid; gap:.35rem; font-size: .88rem; font-weight: 600; color: #334155; }
   `]
 })
 export class LoanFollowUpComponent {

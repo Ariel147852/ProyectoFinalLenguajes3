@@ -34,10 +34,11 @@
 .brand-mark {
   display: grid;
   place-items: center;
-  flex: 0 0 2.125rem;
-  height: 2.125rem;
-  background: var(--primary);
-  border-radius: var(--radius-sm);
+  flex: 0 0 2.25rem;
+  height: 2.25rem;
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  border-radius: var(--radius-md, 0.65rem);
+  box-shadow: 0 4px 12px rgba(217, 119, 6, 0.35);
 }
 
 svg {
@@ -80,7 +81,21 @@ svg {
   min-height: 0;
   overflow: auto;
   scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
   padding: 0.125rem;
+}
+.nav::-webkit-scrollbar {
+  width: 5px;
+}
+.nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+.nav::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 9999px;
+}
+.nav::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.5);
 }
 .nav-group + .nav-group { margin-top: 1.25rem; }
 .group-label {
@@ -111,7 +126,11 @@ svg {
 }
 .nav-link + .nav-link { margin-top: 0.125rem; }
 .link-label { min-width: 0; }
-.nav-link.active { background: var(--primary-light); color: var(--primary-active); }
+.nav-link.active {
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  color: #92400e;
+  box-shadow: 0 4px 10px rgba(245, 158, 11, 0.18);
+}
 .nav-link.primary-link:not(.active) { color: var(--warning-border); }
 .nav-link:focus-visible, .icon-button:focus-visible, .brand:focus-visible {
   outline: 2px solid var(--warning-border);
