@@ -6,7 +6,15 @@ import adminRoutes from './adminRoutes';
 import chatRoutes from './chatRoutes';
 import paymentRoutes from './paymentRoutes';
 
+import loanChatRoutes from './loanChatRoutes';
+
+import notificationRoutes from './notificationRoutes';
+import favoriteRoutes from './favoriteRoutes';
+
 const apiRouter = Router();
+apiRouter.use('/notifications', notificationRoutes);
+apiRouter.use('/favorites', favoriteRoutes);
+apiRouter.use('/loan-chat', loanChatRoutes);
 
 apiRouter.use('/auth', authRoutes);
 apiRouter.use('/tools', toolRoutes);

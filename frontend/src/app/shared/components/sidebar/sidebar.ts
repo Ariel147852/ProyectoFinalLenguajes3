@@ -61,7 +61,6 @@ export class SidebarComponent {
         links: [
           { label: 'Notificaciones', path: '/notifications', icon: 'M5 18h14l-2-3v-4a5 5 0 0 0-10 0v4Zm5 2a2 2 0 0 0 4 0' },
           { label: 'Mi perfil', path: '/profile', icon: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2' },
-          ...(user.rol === 'user' ? [{ label: 'Configuración', path: '/settings', icon: 'M4 7h16M4 12h16M4 17h16M8 5v4m8 1v4m-5 1v4' }] : []),
           { label: 'Ayuda y soporte', path: '/help', icon: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm-3-13a3 3 0 1 1 4 3l-1 2m0 3h.01' }
         ]
       }] : [])

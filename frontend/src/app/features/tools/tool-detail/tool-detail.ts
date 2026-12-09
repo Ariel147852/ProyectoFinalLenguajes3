@@ -1,3 +1,4 @@
+import { AvailabilityCalendarComponent } from './availability-calendar';
 import { ChatService } from '../../../core/services/chat.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DestroyRef } from '@angular/core';
@@ -14,7 +15,7 @@ import { BlockedDateRange } from '../../../core/models/loan.model';
 @Component({
   selector: 'app-tool-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, AvailabilityCalendarComponent],
   templateUrl: './tool-detail.html',
   styleUrls: ['./tool-detail.css']
 })
@@ -22,6 +23,10 @@ export class ToolDetailComponent implements OnInit {
   tool = signal<Tool | null>(null);
   blockedRanges = signal<BlockedDateRange[]>([]);
   isLoading = signal<boolean>(true);
+  showReport = signal(false);
+  reportStatus = signal('');
+  reportText = '';
+  isReportSending = signal(false);
   isSubmitting = signal<boolean>(false);
 
   // Formulario de reserva
@@ -59,7 +64,7 @@ export class ToolDetailComponent implements OnInit {
     if (id) {
       this.loadToolDetails(id);
       this.loadAvailability(id);
-      this.chatService.changes('tools').pipe(takeUntilDestroyed(this.destroyRef))
+      this.chatService.changes('tools', 'user-names').pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe(() => this.loadToolDetails(id));
       this.chatService.changes('availability').pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe(() => this.loadAvailability(id));
@@ -88,10 +93,35 @@ export class ToolDetailComponent implements OnInit {
       next: (res) => {
         if (res.success && res.data) {
           this.blockedRanges.set(res.data.fechasOcupadas);
+          this.onDatesChanged();
         }
         this.cdr.markForCheck();
       }
     });
+  }
+
+  reportTool(): void {
+    const tool = this.tool();
+    if (!tool || !this.reportText.trim() || this.isReportSending()) return;
+    this.isReportSending.set(true);
+    this.toolService.reportTool(tool._id, this.reportText.trim()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.reportText = '';
+        this.isReportSending.set(false);
+        this.showReport.set(false);
+        this.reportStatus.set('Reporte enviado a administración.');
+      },
+      error: error => {
+        this.isReportSending.set(false);
+        this.reportStatus.set(error.error?.message || 'No se pudo enviar el reporte.');
+      }
+    });
+  }
+
+  chooseDates(range: { start: string; end: string }): void {
+    this.fechaInicio = range.start;
+    this.fechaFin = range.end;
+    this.onDatesChanged();
   }
 
   onDatesChanged(): void {
@@ -101,6 +131,17 @@ export class ToolDetailComponent implements OnInit {
       return;
     }
 
+    const localDate = (value: string) => {
+      const date = new Date(value);
+      return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+        .map((part, i) => String(part).padStart(i ? 2 : 4, '0')).join('-');
+    };
+    if (this.blockedRanges().some(item => localDate(item.inicio) <= this.fechaFin &&
+        (!item.fin || localDate(item.fin) >= this.fechaInicio))) {
+      this.calculatedDays.set(null);
+      this.durationWarning.set('El rango incluye fechas reservadas u ocupadas.');
+      return;
+    }
     const [sy, sm, sd] = this.fechaInicio.split('-').map(Number);
     const [ey, em, ed] = this.fechaFin.split('-').map(Number);
     const start = new Date(sy, sm - 1, sd);

@@ -23,6 +23,7 @@ export interface IUser extends Document {
   telefono?: string;
   direccionZona?: string;
   reputacionPromedio: number;
+  reputacionCantidad?: number;
   activo: boolean;
   datosFinancieros?: IDatosFinancieros;
   estadoSuscripcion: 'inactiva' | 'activa' | 'vencida';
@@ -99,6 +100,7 @@ const UserSchema = new Schema<IUser>(
       telefonoDeUna: { type: String, default: '' },
       qrDeUnaUrl: { type: String, default: '' }
     },
+    reputacionCantidad: { type: Number, select: false },
     reputacionPromedio: {
       type: Number,
       default: 5.0,

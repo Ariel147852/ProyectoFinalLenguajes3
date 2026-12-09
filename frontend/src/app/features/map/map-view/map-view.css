@@ -120,7 +120,12 @@
   margin: 0;
 }
 
+.map-preview { position:absolute; inset:auto .75rem .75rem auto; z-index:800; display:grid; gap:.35rem; width:min(14rem, calc(100% - 1.5rem)); padding:.75rem; background:var(--bg-card); border:1px solid var(--border-color); border-radius:.8rem; box-shadow:var(--shadow-md); }
+.map-preview img { width:100%; max-height:6rem; object-fit:cover; border-radius:.45rem; }
+.map-preview > button { justify-self:end; }
+.control-box > label { display:grid; gap:.4rem; }
 .map-canvas-wrapper {
+  position: relative;
   flex: 1 1 0;
   min-width: 0;
   min-height: 0;

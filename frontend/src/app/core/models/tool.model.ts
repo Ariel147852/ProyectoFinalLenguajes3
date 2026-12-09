@@ -1,13 +1,6 @@
 import { User } from './user.model';
 
-export type ToolCategory =
-  | 'electricas'
-  | 'manuales'
-  | 'jardineria'
-  | 'fontaneria'
-  | 'pintura'
-  | 'construccion'
-  | 'otros';
+export type ToolCategory = string;
 
 export interface Tool {
   _id: string;
@@ -23,6 +16,8 @@ export interface Tool {
   };
   direccionZona: string;
   activa: boolean;
+  reservadaHoy?: boolean;
+  distanceKm?: number;
   maxDiasPrestamo: number;
   createdAt?: string;
   updatedAt?: string;

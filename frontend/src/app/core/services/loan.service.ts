@@ -26,14 +26,6 @@ export class LoanService {
     return this.http.patch<ApiResponse<Loan>>(`${this.API_URL}/${loanId}/respond`, { accion, notasPropietario });
   }
 
-  deliverLoan(loanId: string): Observable<ApiResponse<Loan>> {
-    return this.http.patch<ApiResponse<Loan>>(`${this.API_URL}/${loanId}/deliver`, {});
-  }
-
-  returnLoan(loanId: string): Observable<ApiResponse<Loan>> {
-    return this.http.patch<ApiResponse<Loan>>(`${this.API_URL}/${loanId}/return`, {});
-  }
-
   getMyBorrowedLoans(): Observable<ApiResponse<Loan[]>> {
     return this.http.get<ApiResponse<Loan[]>>(`${this.API_URL}/my-borrowed`);
   }

@@ -1,13 +1,11 @@
 <div class="admin-container">
   <div class="admin-header">
     <div class="header-titles">
-      <span class="admin-badge">Panel de Supervisión y Control</span>
-      <h1>Administración del Sistema</h1>
-      <p>Supervisa las métricas comunitarias, herramientas, usuarios y verifica comprobantes de pago (RF16, RF17, RF18).</p>
+      <h1>Administración</h1>
     </div>
     <div class="header-buttons">
-      <button (click)="loadAdminData(); loadReceipts()" class="btn btn-outline btn-refresh">
-         Actualizar Todo
+      <button type="button" (click)="loadAdminData(); loadReceipts(); operations.load()" class="btn btn-outline btn-refresh">
+        Actualizar panel
       </button>
     </div>
   </div>
@@ -18,16 +16,27 @@
     </div>
   }
 
-  <!-- Stats Grid -->
-  @if (stats()) {
+  <nav class="admin-tabs" aria-label="Secciones de administración">
+    @for (tab of tabs; track tab.id) {
+      <button type="button" class="tab-btn" [class.tab-active]="activeTab() === tab.id"
+        [attr.aria-pressed]="activeTab() === tab.id" (click)="activeTab.set(tab.id)">
+        {{ tab.label }}
+        @if (tab.id === 'pagos' && (stats()?.pendingPayments || 0) > 0) {
+          <span class="tab-badge-pending" [attr.aria-label]="stats()?.pendingPayments + ' pendientes'">{{ stats()?.pendingPayments }}</span>
+        }
+      </button>
+    }
+  </nav>
+
+  @if (activeTab() === 'resumen' && stats()) {
     <div class="stats-grid">
-      <div class="stat-card" (click)="activeTab.set('usuarios')">
+      <button type="button" class="stat-card" (click)="activeTab.set('usuarios')">
         <div class="stat-icon icon-users" aria-hidden="true"></div>
         <div class="stat-info">
           <span class="stat-value">{{ stats()?.totalUsers }}</span>
           <span class="stat-label">Usuarios Registrados</span>
         </div>
-      </div>
+      </button>
 
       <div class="stat-card">
         <div class="stat-icon icon-tools" aria-hidden="true"></div>
@@ -53,7 +62,7 @@
         </div>
       </div>
 
-      <div
+      <button type="button"
         class="stat-card stat-pending-payments"
         [class.has-pending]="(stats()?.pendingPayments || 0) > 0"
         (click)="activeTab.set('pagos'); loadReceipts('pendiente')"
@@ -63,39 +72,37 @@
           <span class="stat-value">{{ stats()?.pendingPayments || 0 }}</span>
           <span class="stat-label">Comprobantes Pendientes</span>
         </div>
-      </div>
+      </button>
     </div>
   }
 
-  <!-- Admin Navigation Tabs -->
-  <div class="admin-tabs">
-    <button
-      type="button"
-      class="tab-btn"
-      [class.tab-active]="activeTab() === 'usuarios'"
-      (click)="activeTab.set('usuarios')"
-    >
-       Miembros de la Comunidad ({{ users().length }})
-    </button>
-    <button
-      type="button"
-      class="tab-btn"
-      [class.tab-active]="activeTab() === 'pagos'"
-      (click)="activeTab.set('pagos')"
-    >
-       Verificación de Pagos y Comprobantes
-      @if ((stats()?.pendingPayments || 0) > 0) {
-        <span class="tab-badge-pending">{{ stats()?.pendingPayments }}</span>
-      }
-    </button>
-  </div>
+  <app-admin-operations #operations [users]="users()" [section]="activeTab()" />
 
-  <!-- TAB 1: USERS MANAGEMENT -->
   @if (activeTab() === 'usuarios') {
     <div class="section-card">
       <div class="section-card-header">
         <h2>Miembros de la Comunidad</h2>
-        <span class="count-pill">{{ users().length }} usuarios en total</span>
+        <span class="count-pill" aria-live="polite">{{ filteredUsers().length }} de {{ users().length }} usuarios</span>
+      </div>
+      <div class="admin-filters table-filters">
+        <label class="filter-search">Buscar usuarios
+          <input type="search" placeholder="Nombre, correo o zona" [ngModel]="userSearch()" (ngModelChange)="userSearch.set($event)" />
+        </label>
+        <label>Rol
+          <select [ngModel]="userRole()" (ngModelChange)="userRole.set($event)">
+            <option value="">Todos</option>
+            <option value="user">Usuario</option>
+            <option value="admin">Administrador</option>
+          </select>
+        </label>
+        <label>Estado
+          <select [ngModel]="userStatus()" (ngModelChange)="userStatus.set($event)">
+            <option value="">Todos</option>
+            <option value="activo">Activo</option>
+            <option value="bloqueado">Bloqueado</option>
+          </select>
+        </label>
+        <button type="button" class="btn btn-outline" (click)="resetUserFilters()" [disabled]="!userSearch() && !userRole() && !userStatus()">Limpiar filtros</button>
       </div>
 
       @if (isLoading()) {
@@ -103,6 +110,8 @@
           <div class="spinner"></div>
           <p>Cargando lista de usuarios...</p>
         </div>
+      } @else if (!filteredUsers().length) {
+        <div class="empty-state-box">No hay usuarios que coincidan con los filtros.</div>
       } @else {
         <div class="table-responsive">
           <table class="admin-table">
@@ -120,7 +129,7 @@
               </tr>
             </thead>
             <tbody>
-              @for (u of users(); track u.id || $any(u)._id) {
+              @for (u of filteredUsers(); track u.id || $any(u)._id) {
                 <tr>
                   <td>
                     <div class="user-cell">
@@ -228,11 +237,29 @@
         </div>
       </div>
 
-      @if (receipts().length === 0) {
+      <div class="admin-filters table-filters">
+        <label class="filter-search">Buscar comprobantes
+          <input type="search" placeholder="Usuario, correo, banco o referencia" [ngModel]="receiptSearch()" (ngModelChange)="receiptSearch.set($event)" />
+        </label>
+        <label>Concepto
+          <select [ngModel]="receiptType()" (ngModelChange)="receiptType.set($event)">
+            <option value="">Todos</option>
+            <option value="suscripcion_mensual">Suscripción mensual</option>
+            <option value="herramientas_extras">Herramientas extras</option>
+          </select>
+        </label>
+        <button type="button" class="btn btn-outline" (click)="resetReceiptFilters()" [disabled]="!receiptSearch() && !receiptType() && paymentFilter() === 'todos' && !receiptsError()">Limpiar filtros</button>
+      </div>
+      @if (receiptsLoading()) {
+        <p class="empty-state-box" role="status">Cargando comprobantes…</p>
+      } @else if (receiptsError()) {
+        <p class="empty-state-box" role="alert">No se pudieron cargar los comprobantes. <button type="button" class="btn btn-outline" (click)="loadReceipts()">Reintentar</button></p>
+      } @else if (!filteredReceipts().length) {
         <div class="empty-state-box">
-          <p>No hay comprobantes de pago registrados en esta categoría.</p>
+          <p>No hay comprobantes que coincidan con los filtros.</p>
         </div>
       } @else {
+        <p class="filter-count table-filter-count" aria-live="polite">{{ filteredReceipts().length }} de {{ receipts().length }} comprobantes del estado seleccionado</p>
         <div class="table-responsive">
           <table class="admin-table">
             <thead>
@@ -249,7 +276,7 @@
               </tr>
             </thead>
             <tbody>
-              @for (r of receipts(); track r._id) {
+              @for (r of filteredReceipts(); track r._id) {
                 <tr>
                   <td>
                     <div class="user-cell">

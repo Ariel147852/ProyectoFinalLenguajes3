@@ -1,0 +1,437 @@
+@if (section() !== 'usuarios' && section() !== 'pagos') {
+  <div class="layout">
+    @if (feedback()) {
+      <p class="feedback" role="status">{{ feedback() }}</p>
+    }
+    @if (section() === 'resumen') {
+      <section class="card">
+        <h2>Estadísticas de ToolLibrary</h2>
+        <div class="filters">
+          <label>Desde <input type="date" [(ngModel)]="from" (change)="loadAnalytics()" /></label>
+          <label>Hasta <input type="date" [(ngModel)]="to" (change)="loadAnalytics()" /></label>
+          <label
+            >Agrupar por
+            <select [(ngModel)]="unit" (change)="loadAnalytics()">
+              <option value="day">Día</option>
+              <option value="week">Semana</option>
+              <option value="month">Mes</option>
+            </select></label
+          >
+          <button
+            type="button"
+            class="btn btn-outline"
+            (click)="export('pdf')"
+            [disabled]="!analytics()"
+          >
+            Exportar PDF
+          </button>
+          <button
+            type="button"
+            class="btn btn-outline"
+            (click)="export('xlsx')"
+            [disabled]="!analytics()"
+          >
+            Exportar Excel
+          </button>
+        </div>
+      </section>
+      @if (analytics(); as stats) {
+        <div class="metrics">
+          @for (metric of stats.metrics | keyvalue; track metric.key) {
+            <div class="card">
+              <strong>{{ metric.value }}</strong
+              >{{ metric.key }}
+            </div>
+          }
+        </div>
+        <div class="charts">
+          @for (chart of charts(); track chart.name) {
+            <section class="card chart">
+              <h3>{{ chart.name }}</h3>
+              @for (item of chart.values; track item._id) {
+                <div class="bar">
+                  <span>{{
+                    chart.date
+                      ? (item._id | date: 'dd/MM/yyyy' : 'UTC')
+                      : $any(item).label || item._id
+                  }}</span>
+                  <meter
+                    [value]="item.count"
+                    [max]="chart.max"
+                    [attr.aria-label]="chart.name"
+                  ></meter>
+                  <span>{{ item.count }}</span>
+                </div>
+              } @empty {
+                <p>Sin actividad para este rango.</p>
+              }
+            </section>
+          }
+        </div>
+      }
+    }
+    @if (section() === 'identidad') {
+      <section class="card">
+        <h2>Verificación de identidad</h2>
+        <div class="admin-filters">
+          <label class="filter-search"
+            >Buscar cuenta
+            <input
+              type="search"
+              placeholder="Nombre o correo"
+              [ngModel]="identitySearch()"
+              (ngModelChange)="identitySearch.set($event)"
+            />
+          </label>
+          <label
+            >Cuenta
+            <select [ngModel]="userId()" (ngModelChange)="loadIdentity($event)">
+              <option value="">Selecciona una cuenta</option>
+              @for (user of identityAccounts(); track accountId(user)) {
+                <option [value]="accountId(user)">{{ user.nombre }} · {{ user.email }}</option>
+              }
+            </select></label
+          >
+          <button
+            type="button"
+            class="btn btn-outline"
+            [disabled]="!identitySearch()"
+            (click)="identitySearch.set('')"
+          >
+            Limpiar búsqueda
+          </button>
+        </div>
+        @if (identitySearch() && !identityAccounts().length) {
+          <p class="filter-count" role="status">No hay cuentas que coincidan con la búsqueda.</p>
+        }
+        @if (identity(); as member) {
+          <p>
+            {{ member.nombre }} · {{ member.cedula || 'Sin cédula registrada' }} ·
+            {{ member.cedulaVerificada ? 'Verificada' : 'Pendiente' }}
+          </p>
+          <div class="photos">
+            @if (member.cedulaFrontalUrl; as image) {
+              <img [src]="image" alt="Anverso de la cédula" />
+            }
+            @if (member.cedulaPosteriorUrl; as image) {
+              <img [src]="image" alt="Reverso de la cédula" />
+            }
+          </div>
+          <div class="operations">
+            <button
+              type="button"
+              class="btn btn-primary"
+              (click)="verify(true)"
+              [disabled]="
+                busy() ||
+                member.cedulaVerificada ||
+                !member.cedulaFrontalUrl ||
+                !member.cedulaPosteriorUrl
+              "
+            >
+              Aprobar identidad
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline"
+              (click)="verify(false)"
+              [disabled]="busy() || !member.cedulaVerificada"
+            >
+              Marcar pendiente
+            </button>
+          </div>
+        }
+      </section>
+    }
+    @if (data(); as operations) {
+      @if (section() === 'publicaciones') {
+        <section class="card">
+          <h2>Moderación de publicaciones</h2>
+          <div class="admin-filters">
+            <label class="filter-search"
+              >Buscar herramienta
+              <input
+                type="search"
+                maxlength="80"
+                placeholder="Nombre de la herramienta"
+                [(ngModel)]="toolQuery"
+                (ngModelChange)="toolFiltersChanged()"
+              />
+            </label>
+            <label
+              >Categoría
+              <select [(ngModel)]="toolCategory" (ngModelChange)="toolFiltersChanged()">
+                <option value="">Todas</option>
+                @for (category of operations.categories; track category.slug) {
+                  <option [value]="category.slug">{{ category.label }}</option>
+                }
+              </select>
+            </label>
+            <label
+              >Visibilidad
+              <select [(ngModel)]="toolStatus" (ngModelChange)="toolFiltersChanged()">
+                <option value="">Todas</option>
+                <option value="active">Visibles</option>
+                <option value="hidden">Ocultas</option>
+              </select>
+            </label>
+            <button
+              type="button"
+              class="btn btn-outline"
+              [disabled]="!toolQuery && !toolCategory && !toolStatus"
+              (click)="resetToolFilters()"
+            >
+              Limpiar filtros
+            </button>
+          </div>
+          @if (toolsLoading()) {
+            <p class="filter-count" role="status">Buscando publicaciones…</p>
+          } @else if (toolsError()) {
+            <p class="filter-count" role="alert">
+              No se pudieron cargar las publicaciones.
+              <button type="button" class="btn btn-outline" (click)="loadOperations()">
+                Reintentar
+              </button>
+            </p>
+          } @else {
+            <p class="filter-count" aria-live="polite">
+              {{ operations.toolCount }} publicaciones encontradas
+            </p>
+            <ul class="scroll">
+              @for (tool of operations.tools; track tool._id) {
+                <li>
+                  {{ tool.nombre }} · {{ tool.categoria }} · {{ tool.propietarioId?.nombre }}
+                  <button
+                    type="button"
+                    class="btn btn-outline"
+                    [disabled]="busy()"
+                    (click)="action('/moderate/' + tool._id, { active: !tool.activa })"
+                  >
+                    {{ tool.activa ? 'Ocultar' : 'Restaurar' }}
+                  </button>
+                </li>
+              } @empty {
+                <li>No hay herramientas para este filtro.</li>
+              }
+            </ul>
+            <button
+              type="button"
+              class="btn btn-sm btn-outline"
+              [disabled]="toolPage <= 1"
+              (click)="toolPageChange(toolPage - 1)"
+            >
+              Anterior
+            </button>
+            <button
+              type="button"
+              class="btn btn-sm btn-outline"
+              [disabled]="toolPage * 30 >= operations.toolCount"
+              (click)="toolPageChange(toolPage + 1)"
+            >
+              Siguiente
+            </button>
+          }
+        </section>
+      }
+      @if (section() === 'categorias') {
+        <section class="card">
+          <h2>Categorías</h2>
+          <form class="operations" (ngSubmit)="saveCategory(slug, label, true)">
+            <label
+              >Identificador
+              <input name="slug" [(ngModel)]="slug" pattern="[a-z0-9-]{2,40}" required
+            /></label>
+            <label>Nombre <input name="label" [(ngModel)]="label" maxlength="60" required /></label>
+            <button
+              type="submit"
+              class="btn btn-primary"
+              [disabled]="busy() || !slug.trim() || !label.trim()"
+            >
+              Guardar categoría
+            </button>
+          </form>
+          <div class="admin-filters">
+            <label class="filter-search"
+              >Buscar categorías
+              <input
+                type="search"
+                placeholder="Nombre o identificador"
+                [ngModel]="categorySearch()"
+                (ngModelChange)="categorySearch.set($event)"
+              />
+            </label>
+            <label
+              >Estado
+              <select [ngModel]="categoryStatus()" (ngModelChange)="categoryStatus.set($event)">
+                <option value="">Todos</option>
+                <option value="active">Activas</option>
+                <option value="inactive">Inactivas</option>
+              </select>
+            </label>
+            <button
+              type="button"
+              class="btn btn-outline"
+              [disabled]="!categorySearch() && !categoryStatus()"
+              (click)="categorySearch.set(''); categoryStatus.set('')"
+            >
+              Limpiar filtros
+            </button>
+          </div>
+          <p class="filter-count" aria-live="polite">
+            {{ filteredCategories().length }} de {{ operations.categories.length }} categorías
+          </p>
+          <ul>
+            @for (category of filteredCategories(); track category.slug) {
+              <li>
+                {{ category.label }} <small>{{ category.slug }}</small>
+                <button
+                  class="btn btn-outline"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="saveCategory(category.slug, category.label, !category.active)"
+                >
+                  {{ category.active ? 'Desactivar' : 'Activar' }}
+                </button>
+              </li>
+            } @empty {
+              <li>No hay categorías que coincidan con los filtros.</li>
+            }
+          </ul>
+        </section>
+      }
+      @if (section() === 'incidencias') {
+        <section class="card">
+          <h2>Reportes e incidencias</h2>
+          <div class="admin-filters">
+            <label class="filter-search"
+              >Buscar incidencias
+              <input
+                type="search"
+                placeholder="Herramienta, autor o detalle"
+                [ngModel]="incidentSearch()"
+                (ngModelChange)="incidentSearch.set($event)"
+              />
+            </label>
+            <label
+              >Tipo
+              <select [ngModel]="incidentKind()" (ngModelChange)="incidentKind.set($event)">
+                <option value="">Todos</option>
+                <option value="publication">Reporte de publicación</option>
+                <option value="damage">Daño</option>
+                <option value="loss">Pérdida</option>
+              </select>
+            </label>
+            <label
+              >Estado
+              <select [ngModel]="incidentStatus()" (ngModelChange)="incidentStatus.set($event)">
+                <option value="">Todos</option>
+                <option value="pending">Pendientes</option>
+                <option value="resolved">Resueltas</option>
+              </select>
+            </label>
+            <button
+              type="button"
+              class="btn btn-outline"
+              [disabled]="!incidentSearch() && !incidentKind() && !incidentStatus()"
+              (click)="incidentSearch.set(''); incidentKind.set(''); incidentStatus.set('')"
+            >
+              Limpiar filtros
+            </button>
+          </div>
+          <p class="filter-count" aria-live="polite">
+            {{ filteredIncidents().length }} de las {{ operations.incidents.length }} incidencias
+            más recientes
+          </p>
+          <ul class="scroll">
+            @for (incident of filteredIncidents(); track incident._id) {
+              <li>
+                {{
+                  incident.kind === 'publication'
+                    ? 'Reporte de publicación'
+                    : incident.kind === 'damage'
+                      ? 'Daño'
+                      : 'Pérdida'
+                }}
+                · {{ incident.toolId?.nombre || incident.authorId?.nombre }} · {{ incident.detail }}
+                @if (!incident.resolvedAt) {
+                  <button
+                    type="button"
+                    class="btn btn-outline"
+                    (click)="action('/incidents/' + incident._id + '/resolve')"
+                    [disabled]="busy()"
+                  >
+                    Resolver
+                  </button>
+                } @else {
+                  <span>Resuelta</span>
+                }
+              </li>
+            } @empty {
+              <li>No hay incidencias que coincidan con los filtros.</li>
+            }
+          </ul>
+        </section>
+      }
+      @if (section() === 'auditoria') {
+        <section class="card">
+          <h2>Auditoría administrativa</h2>
+          <button type="button" class="btn btn-outline" (click)="backup()" [disabled]="busy()">
+            Generar copia de seguridad
+          </button>
+          <div class="admin-filters">
+            <label class="filter-search"
+              >Buscar en auditoría
+              <input
+                type="search"
+                placeholder="Responsable, acción o detalle"
+                [ngModel]="auditSearch()"
+                (ngModelChange)="auditSearch.set($event)"
+              />
+            </label>
+            <label
+              >Acción
+              <select [ngModel]="auditAction()" (ngModelChange)="auditAction.set($event)">
+                <option value="">Todas</option>
+                @for (action of auditActions(); track action) {
+                  <option [value]="action">{{ action }}</option>
+                }
+              </select>
+            </label>
+            <button
+              type="button"
+              class="btn btn-outline"
+              [disabled]="!auditSearch() && !auditAction()"
+              (click)="auditSearch.set(''); auditAction.set('')"
+            >
+              Limpiar filtros
+            </button>
+          </div>
+          <p class="filter-count" aria-live="polite">
+            {{ filteredAudit().length }} de las {{ operations.audit.length }} acciones más recientes
+          </p>
+          <ul class="scroll">
+            @for (entry of filteredAudit(); track entry._id) {
+              <li>
+                {{ entry.createdAt | date: 'dd/MM/yyyy HH:mm' }} · {{ entry.actorId?.nombre }} ·
+                {{ entry.action }} · {{ entry.detail || entry.subject }}
+              </li>
+            } @empty {
+              <li>No hay acciones que coincidan con los filtros.</li>
+            }
+          </ul>
+        </section>
+      }
+    } @else if (section() !== 'resumen' && section() !== 'identidad') {
+      @if (toolsError()) {
+        <p class="feedback" role="alert">
+          No se pudo cargar la sección.
+          <button type="button" class="btn btn-outline" (click)="loadOperations()">
+            Reintentar
+          </button>
+        </p>
+      } @else {
+        <p class="feedback" role="status">Cargando sección…</p>
+      }
+    }
+  </div>
+}

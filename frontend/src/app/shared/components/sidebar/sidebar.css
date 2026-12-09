@@ -118,6 +118,9 @@ svg {
   outline-offset: -2px;
 }
 
+.sidebar-count { margin-inline-start: auto; border-radius: 1rem; padding: 0 .45rem; background: var(--primary-light); color: var(--secondary); font-size: .75rem; }
+.is-collapsed .sidebar-count { display: none; }
+
 .sidebar-footer { border-top: 1px solid var(--sidebar-line); padding-top: 0.625rem; }
 .mobile-header, .mobile-backdrop { display: none; }
 

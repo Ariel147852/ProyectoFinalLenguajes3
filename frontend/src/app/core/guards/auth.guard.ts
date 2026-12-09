@@ -20,6 +20,7 @@ export const authGuard: CanActivateChildFn = (route, state) => {
         ? new RedirectCommand(login, { state: { sessionUnavailable: true } })
         : login;
     }
+    if (route.data['userOnly'] && auth.isAdmin()) return router.createUrlTree(['/admin']);
     return route.data['adminOnly'] ? adminGuard(auth, router) : true;
   }));
 };

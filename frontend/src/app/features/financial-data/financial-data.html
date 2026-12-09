@@ -1,211 +1,158 @@
-<div class="financial-page-container">
-  <div class="financial-header">
-    <div class="header-badge">Módulo de Cobros (Prestamista)</div>
-    <h1>Mis Datos de Cobro y Código QR DeUna</h1>
-    <p>
-      Configura tu cuenta bancaria y tu Código QR DeUna para recibir los pagos de los préstamos de tus herramientas. El prestatario verá esta información durante el reloj de 15 minutos para transferirte directamente.
-    </p>
-  </div>
+﻿<div class="financial-page-container">
+  <header class="profile-section-heading financial-header">
+    <div>
+      <h2>Datos de cobro</h2>
+      <p>Configura cómo recibirás los pagos de tus préstamos.</p>
+    </div>
+    @if (!editing() && !isLoading() && !loadFailed()) {
+      <button type="button" class="btn btn-primary" (click)="startEditing()">Editar información</button>
+    }
+  </header>
 
   @if (feedbackMessage()) {
-    <div
-      class="alert"
-      [class.alert-success]="feedbackType() === 'success'"
-      [class.alert-error]="feedbackType() === 'error'"
-    >
-      {{ feedbackMessage() }}
-    </div>
+    <p class="notice" [class.notice-error]="feedbackType() === 'error'"
+      [attr.role]="feedbackType() === 'error' ? 'alert' : 'status'">{{ feedbackMessage() }}</p>
   }
 
-  <div class="financial-layout">
-    <!-- Form Card -->
-    <div class="financial-form-card">
-      <div class="card-header">
-
-        <div>
-          <h3>Cuenta Bancaria para Transferencias</h3>
-          <p>Datos donde recibirás depósitos o transferencias interbancarias</p>
-        </div>
-      </div>
-
-      <form (ngSubmit)="onSubmit()" class="financial-form">
-        <div class="form-group">
-          <label for="banco">Institución Financiera / Banco *</label>
-          <select id="banco" class="form-control" [(ngModel)]="banco" name="banco">
-            @for (b of bancosDisponibles; track b) {
-              <option [value]="b">{{ b }}</option>
-            }
-          </select>
-        </div>
-
-        <div class="form-row-2">
-          <div class="form-group">
-            <label for="tipoCuenta">Tipo de Cuenta *</label>
-            <select id="tipoCuenta" class="form-control" [(ngModel)]="tipoCuenta" name="tipoCuenta">
-              <option value="Cuenta de Ahorros">Cuenta de Ahorros</option>
-              <option value="Cuenta Corriente">Cuenta Corriente</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label for="numeroCuenta">Número de Cuenta (solo números)</label>
-            <input
-              type="text"
-              id="numeroCuenta"
-              class="form-control mono"
-              [(ngModel)]="numeroCuenta"
-              (keypress)="onlyNumbers($event)"
-              (input)="onNumeroCuentaInput()"
-              maxlength="20"
-              inputmode="numeric"
-              name="numeroCuenta"
-              placeholder="Ej: 2204598124 (solo números)"
-            />
-          </div>
-        </div>
-
-        <div class="form-row-2">
-          <div class="form-group">
-            <label for="titular">Nombre del Titular *</label>
-            <input
-              type="text"
-              id="titular"
-              class="form-control"
-              [(ngModel)]="titular"
-              (input)="onTitularInput()"
-              name="titular"
-              placeholder="Nombre y Apellido (solo letras)"
-              required
-            />
-          </div>
-
-          <div class="form-group">
-            <label for="telefonoDeUna">Teléfono celular DeUna (10 números) *</label>
-            <input
-              type="tel"
-              id="telefonoDeUna"
-              class="form-control mono"
-              [(ngModel)]="telefonoDeUna"
-              (keypress)="onlyNumbers($event)"
-              (input)="onTelefonoDeUnaInput()"
-              maxlength="10"
-              inputmode="numeric"
-              name="telefonoDeUna"
-              placeholder="Ej: 0984445566 (solo números)"
-            />
-          </div>
-        </div>
-
-        <button type="submit" class="btn btn-primary btn-save" [disabled]="isSaving()">
-          @if (isSaving()) {
-            <span>Guardando Cambios...</span>
+  @if (isLoading()) {
+    <p class="notice notice-loading" role="status">Cargando datos de cobro…</p>
+  } @else if (loadFailed()) {
+    <div class="notice notice-error" role="alert">
+      No se pudieron cargar tus datos de cobro.
+      <button type="button" class="btn btn-outline" (click)="loadData()">Reintentar</button>
+    </div>
+  } @else {
+    <form (ngSubmit)="onSubmit()" novalidate>
+      <div class="financial-layout">
+        <section class="profile-card" aria-labelledby="bank-title">
+          <header class="profile-card-heading">
+            <h3 id="bank-title">Cuenta bancaria</h3>
+            <p>Datos para transferencias y depósitos.</p>
+          </header>
+          @if (editing()) {
+            <fieldset class="bank-fields" [disabled]="isSaving()">
+              <div class="field">
+                <label for="banco">Banco o cooperativa</label>
+                <input class="form-control" id="banco" name="banco" list="bancos-cobro" [(ngModel)]="banco" (ngModelChange)="clearError('banco')"
+                  [attr.aria-invalid]="!!errors().banco" aria-describedby="banco-error" required />
+                <datalist id="bancos-cobro">
+                  @for (item of bancosDisponibles; track item) { <option [value]="item"></option> }
+                </datalist>
+                <small id="banco-error" class="field-error">{{ errors().banco }}</small>
+              </div>
+              <div class="field">
+                <label for="tipoCuenta">Tipo de cuenta</label>
+                <select class="form-control" id="tipoCuenta" name="tipoCuenta" [(ngModel)]="tipoCuenta" (ngModelChange)="clearError('tipoCuenta')"
+                  [attr.aria-invalid]="!!errors().tipoCuenta" aria-describedby="tipo-error" required>
+                  @if (tipoCuenta !== 'Cuenta de Ahorros' && tipoCuenta !== 'Cuenta Corriente') {
+                    <option [value]="tipoCuenta">{{ tipoCuenta }}</option>
+                  }
+                  <option value="Cuenta de Ahorros">Cuenta de Ahorros</option>
+                  <option value="Cuenta Corriente">Cuenta Corriente</option>
+                </select>
+                <small id="tipo-error" class="field-error">{{ errors().tipoCuenta }}</small>
+              </div>
+              <div class="field">
+                <label for="titular">Nombre del titular</label>
+                <input class="form-control" id="titular" name="titular" [(ngModel)]="titular" (ngModelChange)="clearError('titular')"
+                  [attr.aria-invalid]="!!errors().titular" aria-describedby="titular-error" required />
+                <small id="titular-error" class="field-error">{{ errors().titular }}</small>
+              </div>
+              <div class="field">
+                <label for="numeroCuenta">Número de cuenta</label>
+                <input class="form-control account-number" id="numeroCuenta" name="numeroCuenta" inputmode="numeric" [(ngModel)]="numeroCuenta"
+                  (ngModelChange)="clearError('numeroCuenta')" (blur)="validateDigits('numeroCuenta')" [attr.aria-invalid]="!!errors().numeroCuenta"
+                  aria-describedby="cuenta-hint cuenta-error" />
+                <small id="cuenta-hint">Exactamente 10 dígitos. Puedes omitirlo si cobras con DeUna.</small>
+                <small id="cuenta-error" class="field-error">{{ errors().numeroCuenta }}</small>
+              </div>
+            </fieldset>
           } @else {
-            <span>Guardar Datos Financieros</span>
+            @if (!numeroCuenta) { <p class="empty-note">Aún no has registrado una cuenta bancaria.</p> }
+            @else {
+              <dl class="summary-grid">
+                <div><dt>Banco o cooperativa</dt><dd>{{ banco }}</dd></div>
+                <div><dt>Tipo de cuenta</dt><dd>{{ tipoCuenta }}</dd></div>
+                <div><dt>Nombre del titular</dt><dd>{{ titular }}</dd></div>
+                <div><dt>Número de cuenta</dt><dd class="account-number">{{ numeroCuenta }}</dd></div>
+              </dl>
+            }
           }
-        </button>
-      </form>
-    </div>
+        </section>
 
-    <!-- QR DeUna Card -->
-    <div class="qr-upload-card">
-      <div class="card-header">
-
-        <div>
-          <h3>Código QR DeUna</h3>
-          <p>Facilita cobros al instante escaneando desde la app DeUna</p>
-        </div>
-      </div>
-
-      <div class="qr-body">
-        @if (qrDeUnaUrl) {
-          <div class="qr-preview-wrapper">
-            <img [src]="qrDeUnaUrl" alt="Código QR DeUna" class="qr-image-display" />
-            <div class="qr-status-pill">Código QR DeUna Activo</div>
-            <button type="button" (click)="removeQr()" class="btn btn-outline btn-sm btn-change-qr">
-               Cambiar Código QR
-            </button>
-          </div>
-        } @else {
-          <div class="qr-empty-dropzone">
-            <input
-              type="file"
-              id="qrFileInput"
-              class="file-input-hidden"
-              accept="image/*"
-              (change)="onQrSelected($event)"
-            />
-            <label for="qrFileInput" class="qr-dropzone-label">
-              <span class="qr-big-icon">QR</span>
-              <span class="qr-drop-title">Subir Imagen de tu QR DeUna</span>
-              <span class="qr-drop-hint">Descarga tu QR desde la app DeUna y súbelo aquí (PNG o JPG)</span>
-              <span class="btn btn-sm btn-outline mt-2">Seleccionar Imagen</span>
-            </label>
-          </div>
-        }
-
-        <div class="deuna-info-banner">
-          <span class="deuna-brand-tag">DeUna Ecuador</span>
-          <p>
-            Al tener tu QR DeUna configurado, cada vez que un vecino te pida una herramienta, el sistema le mostrará tu QR con un <strong>reloj de 15 minutos</strong> para que realice el pago y suba su comprobante.
-          </p>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Live Preview for the Borrower -->
-  <div class="live-preview-section">
-    <div class="preview-header">
-      <span class="preview-badge">Simulación en Vivo</span>
-      <h2>Así verá el prestatario tus datos al momento de pagarte:</h2>
-      <p>Cuando un vecino reserve una herramienta tuya, se abrirá el modal de pago con tu información en este formato:</p>
-    </div>
-
-    <div class="preview-card-wrapper">
-      <div class="preview-modal-simulation">
-        <div class="sim-header">
-          <span class="sim-pill">Reloj Activo (15:00 min)</span>
-          <h4>Pagar a: {{ titular || 'Tu Nombre' }}</h4>
-        </div>
-
-        <div class="sim-grid">
-          <div class="sim-qr-box">
+        <section class="profile-card" aria-labelledby="deuna-title">
+          <header class="profile-card-heading">
+            <h3 id="deuna-title">DeUna</h3>
+            <p>Agrega un teléfono o un QR para recibir cobros.</p>
+          </header>
+          @if (editing()) {
+            <div class="field">
+              <label for="telefonoDeUna">Teléfono <span>(opcional)</span></label>
+              <input class="form-control account-number" type="tel" id="telefonoDeUna" name="telefonoDeUna" inputmode="numeric" [(ngModel)]="telefonoDeUna"
+                (ngModelChange)="clearError('telefonoDeUna')" (blur)="validateDigits('telefonoDeUna')" [disabled]="isSaving()"
+                [attr.aria-invalid]="!!errors().telefonoDeUna" aria-describedby="telefono-hint telefono-error" />
+              <small id="telefono-hint">Exactamente 10 dígitos si registras un celular.</small>
+              <small id="telefono-error" class="field-error">{{ errors().telefonoDeUna }}</small>
+            </div>
+          } @else {
+            <dl class="summary-grid">
+              <div><dt>Teléfono</dt><dd>{{ telefonoDeUna || 'Sin registrar' }}</dd></div>
+            </dl>
+          }
+          <div class="qr-panel">
             @if (qrDeUnaUrl) {
-              <img [src]="qrDeUnaUrl" alt="QR Vista Previa" class="sim-qr-img" />
-              <span class="sim-qr-label">QR DeUna Listo para Escanear</span>
-            } @else {
-              <div class="sim-qr-placeholder">
-                <span class="placeholder-icon">QR</span>
-                <p>Sin Código QR DeUna cargado aún</p>
+              <img [src]="qrDeUnaUrl" alt="Código QR de cobro DeUna" />
+            } @else if (!editing()) {
+              <p class="empty-note">Sin código QR registrado.</p>
+            }
+            @if (editing()) {
+              <div class="field">
+                <label for="qrFileInput">{{ qrDeUnaUrl ? 'Reemplazar código QR' : 'Subir código QR (opcional)' }}</label>
+                <input class="form-control" type="file" id="qrFileInput" accept="image/png,image/jpeg" (change)="onQrSelected($event)"
+                  [disabled]="isSaving() || readingQr()" [attr.aria-invalid]="!!errors().qrDeUnaUrl"
+                  aria-describedby="qr-hint qr-error" />
+                <small id="qr-hint">PNG o JPG, hasta 8 MB.</small>
+                <small id="qr-error" class="field-error" role="status">{{ errors().qrDeUnaUrl }}</small>
+                @if (readingQr()) { <small role="status">Cargando imagen…</small> }
+              </div>
+              <div class="qr-actions">
+                @if (qrDeUnaUrl) {
+                  <button type="button" class="btn btn-outline" (click)="removeQr()" [disabled]="isSaving() || readingQr()">Quitar QR</button>
+                }
+                @if (errors().qrDeUnaUrl) {
+                  <button type="button" class="btn btn-outline" (click)="clearError('qrDeUnaUrl')">Descartar archivo</button>
+                }
               </div>
             }
           </div>
-
-          <div class="sim-info-box">
-            <div class="sim-data-row">
-              <span class="sim-key">Banco:</span>
-              <strong class="sim-val">{{ banco }}</strong>
-            </div>
-            <div class="sim-data-row">
-              <span class="sim-key">Tipo de Cuenta:</span>
-              <span class="sim-val">{{ tipoCuenta }}</span>
-            </div>
-            <div class="sim-data-row">
-              <span class="sim-key">N° de Cuenta:</span>
-              <strong class="sim-val mono">{{ numeroCuenta || '(Sin registrar)' }}</strong>
-            </div>
-            <div class="sim-data-row">
-              <span class="sim-key">Titular:</span>
-              <span class="sim-val">{{ titular || '(Sin registrar)' }}</span>
-            </div>
-            <div class="sim-data-row">
-              <span class="sim-key">Teléfono DeUna:</span>
-              <strong class="sim-val mono">{{ telefonoDeUna || '(Sin registrar)' }}</strong>
-            </div>
-          </div>
-        </div>
+        </section>
       </div>
-    </div>
-  </div>
-</div>
+      @if (editing()) {
+        <footer class="form-actions">
+          @if (errors().banco || errors().tipoCuenta || errors().titular || errors().numeroCuenta || errors().telefonoDeUna || errors().qrDeUnaUrl) {
+            <p class="field-error" role="status">Revisa los campos señalados.</p>
+          }
+          <div class="action-buttons">
+            <button type="button" class="btn btn-outline" (click)="cancelEditing()" [disabled]="isSaving() || readingQr()">Cancelar</button>
+            <button type="submit" class="btn btn-primary" [disabled]="isSaving() || readingQr()">{{ isSaving() ? 'Guardando…' : 'Guardar cambios' }}</button>
+          </div>
+        </footer>
+      }
+    </form>
 
+    @if (numeroCuenta || telefonoDeUna || qrDeUnaUrl) {
+      <details class="profile-card payment-preview">
+        <summary>Vista previa para el prestatario</summary>
+        <dl class="summary-grid">
+          <div><dt>Beneficiario</dt><dd>{{ titular }}</dd></div>
+          @if (numeroCuenta) {
+            <div><dt>Banco y tipo</dt><dd>{{ banco }} · {{ tipoCuenta }}</dd></div>
+            <div><dt>Número de cuenta</dt><dd class="account-number">{{ numeroCuenta }}</dd></div>
+          }
+          @if (telefonoDeUna) { <div><dt>Teléfono DeUna</dt><dd>{{ telefonoDeUna }}</dd></div> }
+        </dl>
+        @if (qrDeUnaUrl) { <img [src]="qrDeUnaUrl" alt="Código QR que verá el prestatario" /> }
+      </details>
+    }
+  }
+</div>

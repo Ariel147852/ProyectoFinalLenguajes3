@@ -1,28 +1,34 @@
-﻿<!-- Chat Vecinal: solo visible para usuarios autenticados -->
+<!-- Chat Vecinal: solo visible para usuarios autenticados -->
 @if (authService.isAuthenticated()) {
 
 <!-- Floating Action Button -->
 <div class="chat-fab-wrapper">
+  @if (!isOpen() && latestNotice()) {
+    <div class="chat-loan-notice" role="status">{{ latestNotice() }}</div>
+  }
   @if (!isOpen()) {
-    <button (click)="toggleChat()" class="chat-fab" title="Abrir chat comunitario en tiempo real">
+    <button (click)="toggleChat()" class="chat-fab" title="Abrir Chat Vecinal">
       <span class="chat-fab-text">Chat Vecinal</span>
-      @if (unreadCount() > 0) {
-        <span class="unread-badge">{{ unreadCount() }}</span>
+      @if (unreadCount() + loanUnread() + noticeCount() > 0) {
+        <span class="unread-badge">{{ unreadCount() + loanUnread() + noticeCount() }}</span>
       }
     </button>
   }
 </div>
 <!-- Floating Chatbox Window -->
 @if (isOpen()) {
-  <div class="chatbox-modal" [class.chatbox-with-people]="authService.isAdmin()">
+  <div class="chatbox-modal chatbox-with-people">
     <!-- Header -->
     <div class="chatbox-header">
       <div class="header-left">
         <div class="header-info">
           <h4>{{ roomTitle() }}</h4>
+          @if (activeLoan(); as loan) {
+            <span class="loan-context">{{ loan.toolName }} · {{ loanStatus(loan) }}</span>
+          }
           <span class="channel-status">
-            <span class="status-dot" [class.status-online]="isConnected()"></span>
-            {{ isConnected() ? 'WebSocket en vivo' : 'Conectando...' }}
+            <span class="status-dot" [class.status-online]="isConnected() && (!activeLoan() || activeLoan()?.online)"></span>
+            {{ activeLoan() && isConnected() ? (activeLoan()?.online ? 'En línea' : 'Desconectado') : (isConnected() ? 'WebSocket en vivo' : 'Conectando...') }}
           </span>
         </div>
       </div>
@@ -62,39 +68,85 @@
         }
       </aside>
     } @else {
-      <div class="room-tabs">
-        <button
-          type="button"
-          class="room-tab"
-          [class.room-tab-active]="currentRoom() === 'comunidad_general'"
-          (click)="onRoomChange('comunidad_general', '')"
-        >
-           Comunidad
-        </button>
-        <button
-          type="button"
-          class="room-tab"
-          [class.room-tab-active]="currentRoom() === 'dm_' + myId()"
-          (click)="openAdminChat()"
-        >
-           Administración
-          @if (unreadFor('dm_' + myId()) > 0) {
-            ({{ unreadFor('dm_' + myId()) }})
+      <aside class="neighbor-list" aria-label="Conversaciones">
+        <button type="button" class="neighbor-item"
+          [class.neighbor-active]="currentRoom() === 'dm_' + myId()" (click)="openAdminChat()">
+          <span class="neighbor-name">Administrador General</span>
+          @if (unreadFor('dm_' + myId()); as unread) {
+            <span class="neighbor-unread">{{ unread }}</span>
           }
         </button>
-      </div>
+        <p class="neighbor-heading">Préstamos</p>
+        <button type="button" class="neighbor-item" (click)="showArchived.set(!showArchived())">
+          {{ showArchived() ? 'Ver conversaciones activas' : 'Ver archivadas' }}
+        </button>
+        @if (requestedLoans().length) { <p class="neighbor-heading">Herramientas solicitadas</p> }
+        @for (loan of requestedLoans(); track loan.id) {
+          <ng-container *ngTemplateOutlet="loanItem; context: { $implicit: loan }" />
+        }
+        @if (offeredLoans().length) { <p class="neighbor-heading">Herramientas prestadas</p> }
+        @for (loan of offeredLoans(); track loan.id) {
+          <ng-container *ngTemplateOutlet="loanItem; context: { $implicit: loan }" />
+        }
+        @if (!requestedLoans().length && !offeredLoans().length) {
+          <p class="neighbor-empty">No hay conversaciones en esta sección.</p>
+        }
+        <ng-template #loanItem let-loan>
+          <button type="button" class="neighbor-item loan-menu-item"
+            [class.neighbor-active]="currentRoom() === loanRoom(loan.id)"
+            [attr.aria-pressed]="currentRoom() === loanRoom(loan.id)" (click)="openLoan(loan.id)">
+            <span class="loan-menu-details">
+              <strong class="neighbor-name">{{ loan.toolName }}</strong>
+              <span class="loan-participant">{{ loan.peerName }}</span>
+              <span class="loan-state">{{ loanStatus(loan) }}</span>
+              <span class="loan-dates">{{ loan.start | date:'dd/MM/yyyy' }} – {{ loan.end | date:'dd/MM/yyyy' }}</span>
+              @if (pendingNotices()[loan.id]; as notice) {
+                <span class="loan-update" [title]="notice">Estado actualizado</span>
+              }
+            </span>
+            @if (loan.unread) { <span class="neighbor-unread">{{ loan.unread }}</span> }
+          </button>
+        </ng-template>
+      </aside>
     }
 
     <div class="chat-main">
+    @if (loanError()) { <div class="upload-error-banner" role="alert">{{ loanError() }}</div> }
+    @if (latestNotice() && !authService.isAdmin()) {
+      <div class="chat-loan-notice" role="status">{{ latestNotice() }}</div>
+    }
+    @if (activeLoan(); as loan) {
+      <div style="display:flex;gap:.35rem;flex-wrap:wrap;padding:.35rem .6rem">
+        <form (ngSubmit)="searchConversation()" style="display:flex;gap:.35rem">
+          <input type="search" name="loanSearch" aria-label="Buscar mensajes" [(ngModel)]="searchText" minlength="2" maxlength="100" />
+          <button type="submit" class="btn btn-sm btn-outline">Buscar</button>
+        </form>
+        @if (searchResults() !== null) { <button type="button" class="btn btn-sm btn-outline" (click)="searchResults.set(null)">Cerrar búsqueda</button> }
+        @if (canArchive(loan)) {
+          <button type="button" class="btn btn-sm btn-outline" (click)="archive(loan)">{{ loan.archived ? 'Desarchivar' : 'Archivar' }}</button>
+        }
+      </div>
+    }
     <!-- Messages Container -->
     <div class="chatbox-messages" #messagesScroll>
-      @if (messages().length === 0) {
+      @if (activeLoan() && hasOlder()) {
+        <button type="button" class="btn btn-sm btn-outline loan-history-button" (click)="loadOlder()" [disabled]="loadingOlder()">Mensajes anteriores</button>
+      }
+      @if ((searchResults() ?? messages()).length === 0) {
         <div class="chat-empty">
-          <p>Aún no hay mensajes. ¡Sé el primero en saludar o compartir fotos de tus herramientas!</p>
+          @if (searchResults() !== null) {
+            <p>No se encontraron mensajes para esta búsqueda.</p>
+          } @else if (authService.isAdmin()) {
+            <p>Aún no hay mensajes. ¡Sé el primero en saludar o compartir fotos de tus herramientas!</p>
+          } @else if (!currentRoom()) {
+            <p>Selecciona un préstamo o abre la conversación con el Administrador General.</p>
+          } @else {
+            <p>Aún no hay mensajes en esta conversación.</p>
+          }
         </div>
       }
 
-      @for (msg of messages(); track msg._id || $index) {
+      @for (msg of searchResults() ?? messages(); track msg._id || $index) {
         <div class="message-row" [class.my-message-row]="isMyMessage(msg)">
           <div class="message-bubble" [class.my-bubble]="isMyMessage(msg)">
             <div class="message-author">
@@ -102,9 +154,20 @@
               @if (msg.rolUsuario === 'admin') {
                 <span class="admin-chip">Admin</span>
               }
-              <span class="message-time">{{ msg.createdAt | date:'HH:mm' }}</span>
+              <span class="message-time">{{ msg.createdAt | date:(activeLoan() ? 'dd/MM/yyyy HH:mm' : 'HH:mm') }}</span>
             </div>
 
+            @if (msg.hasAttachment && !msg.mediaUrl) {
+              <button type="button" class="btn btn-sm btn-outline" (click)="loadAttachment(msg)">
+                {{ msg.tipoContenido === 'imagen' ? 'Ver foto' : msg.tipoContenido === 'video' ? 'Ver video' : msg.tipoContenido === 'audio' ? 'Escuchar audio' : 'Preparar descarga' }}
+              </button>
+            }
+            @if (msg.reply; as reply) { <blockquote>{{ reply.excerpt }}</blockquote> }
+            @if (msg.location; as point) { <a [href]="locationLink(point)" target="_blank" rel="noopener noreferrer">Ver ubicación compartida</a> }
+            @if (msg.tipoContenido === 'audio' && msg.mediaUrl) { <audio [src]="msg.mediaUrl" controls preload="metadata" style="max-width:100%"></audio> }
+            @if (msg.hasAttachment && msg.mediaUrl) {
+              <a [href]="msg.mediaUrl" [download]="msg.filename || 'adjunto'" class="btn btn-sm btn-outline">Descargar</a>
+            }
             <!-- Contenido Multimedia (Imagen) -->
             @if (msg.tipoContenido === 'imagen' && msg.mediaUrl) {
               <div
@@ -137,11 +200,25 @@
             @if (msg.mensaje) {
               <p class="message-text">{{ msg.mensaje }}</p>
             }
+            @if (activeLoan()) {
+              <button type="button" class="btn btn-sm btn-outline" (click)="replyTo.set(msg); searchResults.set(null)">Responder</button>
+              @if (isMyMessage(msg)) { <small>{{ msg.read ? 'Leído' : 'Enviado' }}</small> }
+            }
           </div>
         </div>
       }
     </div>
 
+    @if (replyTo(); as reply) {
+      <div class="pending-media-strip"><span class="pending-filename">Respuesta a {{ reply.nombreUsuario }}: {{ reply.mensaje || 'Adjunto' }}</span>
+        <button type="button" class="btn btn-sm btn-outline" (click)="replyTo.set(null)">Quitar</button>
+      </div>
+    }
+    @if (location()) {
+      <div class="pending-media-strip">Ubicación lista para enviar
+        <button type="button" class="btn btn-sm btn-outline" (click)="location.set(null)">Quitar</button>
+      </div>
+    }
     <!-- Pending Media Preview Strip -->
     @if (pendingMedia()) {
       <div class="pending-media-strip">
@@ -149,7 +226,7 @@
           @if (pendingMedia()?.tipo === 'imagen') {
             <img [src]="pendingMedia()?.url" alt="Previsualización" class="pending-thumb" />
           } @else {
-            <div class="pending-video-icon">Video</div>
+            <div class="pending-video-icon">{{ pendingMedia()?.tipo === 'video' ? 'Video' : pendingMedia()?.tipo === 'audio' ? 'Audio' : 'Archivo' }}</div>
           }
         </div>
         <div class="pending-meta">
@@ -166,16 +243,26 @@
       </div>
     }
 
+    @if (loanTyping() && activeLoan(); as loan) {
+      <div class="loan-typing" role="status">{{ loan.peerName }} está escribiendo…</div>
+    }
     <!-- Footer / Input Form -->
+    @if (currentRoom()) {
     <div class="chatbox-footer">
       @if (authService.isAuthenticated()) {
+        @if (activeLoan()) {
+          <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.35rem">
+            <button type="button" class="btn btn-sm btn-outline" (click)="recordVoice()">{{ recording() ? 'Detener grabación' : 'Grabar voz' }}</button>
+            <button type="button" class="btn btn-sm btn-outline" (click)="shareLocation()">Compartir mi ubicación</button>
+          </div>
+        }
         <form (ngSubmit)="onSendMessage()" class="chat-form">
           <!-- Hidden Native File Input -->
           <input
             type="file"
             #fileInput
             (change)="onFileSelected($event)"
-            accept="image/*,video/*"
+            [attr.accept]="activeLoan() ? null : 'image/*,video/*'"
             style="display: none"
           />
 
@@ -192,16 +279,17 @@
           <input
             type="text"
             [(ngModel)]="newMessage"
+            (ngModelChange)="writeLoan()"
             name="chatInput"
             placeholder="Escribe un mensaje o adjunta foto/video..."
-            maxlength="500"
+            [attr.maxlength]="activeLoan() ? 2000 : 500"
             autocomplete="off"
           />
 
           <button
             type="submit"
             class="btn-send"
-            [disabled]="!newMessage.trim() && !pendingMedia()"
+            [disabled]="(activeLoan() && (loanSaving() || !isConnected())) || (!newMessage.trim() && !pendingMedia() && !location())"
             title="Enviar mensaje"
           >
             Enviar
@@ -216,6 +304,7 @@
         </div>
       }
     </div>
+    }
     </div>
     </div>
   </div>

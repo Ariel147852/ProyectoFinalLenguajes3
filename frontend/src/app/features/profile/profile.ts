@@ -1,5 +1,7 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChatService } from '../../core/services/chat.service';
+import { EMPTY, catchError, switchMap } from 'rxjs';
 import { FormsModule, NgForm } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
 import { Profile, ProfileChanges } from '../../core/models/user.model';
@@ -16,6 +18,7 @@ export class ProfileComponent {
   protected readonly profile = signal<Profile | null>(null);
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
+  protected readonly editing = signal(false);
   protected readonly feedback = signal<{ error: boolean; text: string } | null>(null);
 
   protected readonly fields = [
@@ -33,6 +36,21 @@ export class ProfileComponent {
 
   constructor() {
     this.load();
+    inject(ChatService).changes('profile').pipe(
+      switchMap(() => this.auth.getProfile().pipe(catchError(() => EMPTY))),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(({ data }) => {
+      const previous = this.profile();
+      if (!previous || this.saving()) return;
+      const oldValues = this.formValues(previous);
+      const newValues = this.formValues(data);
+      const draft = { ...this.draft };
+      for (const { key } of this.fields) {
+        if (draft[key] === oldValues[key]) draft[key] = newValues[key];
+      }
+      this.profile.set(data);
+      this.draft = draft;
+    });
   }
 
   protected load(): void {
@@ -51,17 +69,23 @@ export class ProfileComponent {
     });
   }
 
+  protected startEditing(): void {
+    this.editing.set(true);
+    this.feedback.set(null);
+  }
+
   protected cancel(form: NgForm): void {
     const profile = this.profile();
     if (!profile) return;
     this.draft = this.formValues(profile);
     form.resetForm(this.draft);
+    this.editing.set(false);
     this.feedback.set(null);
   }
 
   protected save(form: NgForm): void {
     const profile = this.profile();
-    if (!profile || this.saving()) return;
+    if (!profile || this.saving() || !this.editing()) return;
     if (form.invalid) {
       form.control.markAllAsTouched();
       return;
@@ -75,6 +99,7 @@ export class ProfileComponent {
     }
     if (!Object.keys(changes).length) {
       form.resetForm(original);
+      this.editing.set(false);
       return;
     }
 
@@ -87,6 +112,7 @@ export class ProfileComponent {
         form.resetForm(this.draft);
         this.feedback.set({ error: false, text: message });
         this.saving.set(false);
+        this.editing.set(false);
       },
       error: error => {
         this.feedback.set({ error: true, text: error.error?.message || 'No se pudieron guardar los cambios.' });

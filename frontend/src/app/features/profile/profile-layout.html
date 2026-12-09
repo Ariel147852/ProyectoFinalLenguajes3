@@ -1,0 +1,15 @@
+<section class="profile-page" aria-labelledby="profile-title">
+  <header class="page-heading">
+    <h1 id="profile-title">Mi perfil</h1>
+    <p>Administra tu información personal, tus datos de cobro y tu suscripción.</p>
+  </header>
+
+  <nav class="profile-tabs" aria-label="Secciones de Mi perfil">
+    <a routerLink="/profile" routerLinkActive="active" [routerLinkActiveOptions]="tabMatch"
+       ariaCurrentWhenActive="page">Datos personales</a>
+    <a routerLink="/profile/financial-data" routerLinkActive="active" ariaCurrentWhenActive="page">Datos de cobro</a>
+    <a routerLink="/profile/subscription" routerLinkActive="active" ariaCurrentWhenActive="page">Plan y suscripción</a>
+  </nav>
+
+  <router-outlet />
+</section>

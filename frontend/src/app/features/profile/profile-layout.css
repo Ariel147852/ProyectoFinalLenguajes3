@@ -1,0 +1,53 @@
+:host { display: block; }
+
+.profile-page {
+  width: min(100%, 72rem);
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 2.5rem);
+  padding-bottom: 5rem;
+}
+
+.page-heading {
+  margin-bottom: 1rem;
+  padding: clamp(1.25rem, 4vw, 2.25rem);
+  border: 1px solid #cbe8dc;
+  border-radius: 1.125rem;
+  background: linear-gradient(120deg, #ecfdf5, #fff);
+}
+
+.page-heading h1 {
+  margin: 0;
+  font-size: clamp(1.7rem, 4vw, 2.5rem);
+  letter-spacing: -.035em;
+}
+
+.page-heading p { margin: .4rem 0 0; color: #475569; }
+
+.profile-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .35rem;
+  margin-bottom: clamp(1rem, 3vw, 1.5rem);
+  padding: .375rem;
+  border: 1px solid #e2e8f0;
+  border-radius: .875rem;
+  background: #fff;
+}
+
+.profile-tabs a {
+  display: grid;
+  place-items: center;
+  min-height: 2.875rem;
+  padding: .45rem .35rem;
+  border-radius: .55rem;
+  color: #475569;
+  font-size: clamp(.78rem, 2.4vw, .95rem);
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+}
+
+.profile-tabs a:hover { background: #f1f5f9; color: #0f172a; }
+.profile-tabs a.active { background: #d1fae5; color: #065f46; }
+.profile-tabs a:focus-visible { outline: 2px solid #047857; outline-offset: 2px; }

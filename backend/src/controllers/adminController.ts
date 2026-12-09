@@ -1,4 +1,6 @@
-import { notifyDataChanged } from '../config/socket';
+import { auditAdmin } from '../routes/adminOperationsRoutes';
+import { AuthenticatedRequest } from '../middlewares/authMiddleware';
+import { disconnectAccount, notifyDataChanged } from '../config/socket';
 import { Request, Response, NextFunction } from 'express';
 import { User } from '../models/User';
 import { Tool } from '../models/Tool';
@@ -15,7 +17,7 @@ export const getAllUsers = async (req: Request, res: Response, next: NextFunctio
   }
 };
 
-export const toggleUserStatus = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+export const toggleUserStatus = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { id } = req.params;
     const user = await User.findById(id);
@@ -25,8 +27,11 @@ export const toggleUserStatus = async (req: Request, res: Response, next: NextFu
       return;
     }
 
+    if (user.id === req.user!.id) return void ApiResponse.error({ res, statusCode: 403, message: 'No puedes suspender tu propia cuenta' });
     user.activo = !user.activo;
     await user.save();
+    if (!user.activo) disconnectAccount(user.id);
+    await auditAdmin(req.user!.id, user.activo ? 'account-reactivated' : 'account-suspended', user.id);
     notifyDataChanged('users', { admins: true });
 
     ApiResponse.success({

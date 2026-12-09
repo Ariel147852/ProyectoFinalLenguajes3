@@ -1,28 +1,16 @@
 .admin-container {
   max-width: 1440px;
   margin: 0 auto;
-  padding: 2.5rem 1.5rem;
+  padding: 2rem 1.5rem;
 }
 
 .admin-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  margin-bottom: 2rem;
+  margin-bottom: 1.25rem;
   flex-wrap: wrap;
   gap: 1rem;
-}
-
-.admin-badge {
-  display: inline-block;
-  background: var(--brand-amber-light, #fef3c7);
-  color: var(--brand-amber-dark, #b45309);
-  padding: 0.3rem 0.75rem;
-  border-radius: 9999px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  margin-bottom: 0.6rem;
-  border: 1px solid rgba(217, 119, 6, 0.25);
 }
 
 .header-titles h1 {
@@ -32,11 +20,6 @@
   margin-bottom: 0.3rem;
   font-weight: 800;
   letter-spacing: -0.025em;
-}
-
-.header-titles p {
-  color: #64748b;
-  font-size: 0.95rem;
 }
 
 .stats-grid {
@@ -58,7 +41,14 @@
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-.stat-card:hover {
+button.stat-card {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.stat-card:hover {
   transform: translateY(-1px);
   box-shadow: 0 10px 20px -3px rgba(15, 23, 42, 0.08);
 }
@@ -79,10 +69,6 @@
 .icon-completed { background: #ecfdf5; color: #059669; }
 .icon-payments { background: #fef3c7; color: #d97706; }
 
-.stat-pending-payments {
-  cursor: pointer;
-}
-
 .stat-pending-payments.has-pending {
   border-color: #f59e0b;
   background: #fffbeb;
@@ -91,20 +77,24 @@
 /* Admin Tabs */
 .admin-tabs {
   display: flex;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.375rem;
   margin-bottom: 1.5rem;
-  border-bottom: 2px solid #e2e8f0;
-  padding-bottom: 0.5rem;
-  overflow-x: auto;
+  padding: 0.5rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.875rem;
+  background: #fff;
 }
 
 .tab-btn {
   background: none;
   border: none;
-  padding: 0.75rem 1.25rem;
-  font-size: 0.95rem;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.85rem;
+  font-size: 0.9rem;
   font-weight: 600;
-  color: #64748b;
+  color: #475569;
   cursor: pointer;
   border-radius: 0.5rem;
   display: flex;
@@ -119,9 +109,14 @@
 }
 
 .tab-btn.tab-active {
-  background: #10b981;
-  color: white;
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.tab-btn:focus-visible,
+button.stat-card:focus-visible {
+  outline: 2px solid #047857;
+  outline-offset: 2px;
 }
 
 .tab-badge-pending {
@@ -135,8 +130,14 @@
 }
 
 /* Filter Pills */
+.table-filters,
+.table-filter-count {
+  margin-inline: 1.25rem;
+}
+
 .filter-pills {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 

@@ -14,6 +14,22 @@ export class ToolService {
 
   constructor(private http: HttpClient) {}
 
+  getCategories() {
+    return this.http.get<ApiResponse<{ slug: string; label: string; active: boolean }[]>>(`${this.API_URL}/categories`);
+  }
+
+  getOwnTools(): Observable<ApiResponse<Tool[]>> {
+    return this.http.get<ApiResponse<Tool[]>>(`${this.API_URL}/mine`);
+  }
+
+  getFavorites(): Observable<ApiResponse<Tool[]>> {
+    return this.http.get<ApiResponse<Tool[]>>(this.API_URL.replace(/\/tools$/, '/favorites'));
+  }
+
+  setFavorite(id: string, active: boolean): Observable<unknown> {
+    return this.http.put(`${this.API_URL.replace(/\/tools$/, '/favorites')}/${id}`, { active });
+  }
+
   getTools(categoria?: string, busqueda?: string, page: number = 1): Observable<ApiResponse<Tool[]>> {
     let params = new HttpParams().set('page', page.toString());
     if (categoria && categoria !== 'todas') {
@@ -25,17 +41,22 @@ export class ToolService {
     return this.http.get<ApiResponse<Tool[]>>(this.API_URL, { params });
   }
 
-  getNearbyTools(lat: number, lng: number, maxDistanceKm: number = 10, categoria?: string): Observable<ApiResponse<Tool[]>> {
+  getNearbyTools(lat: number, lng: number, maxDistanceKm: number = 10, categoria?: string, disponibilidad = 'all', sector = ''): Observable<ApiResponse<Tool[]>> {
     let params = new HttpParams()
       .set('lat', lat.toString())
       .set('lng', lng.toString())
-      .set('maxDistanceKm', maxDistanceKm.toString());
+      .set('maxDistanceKm', maxDistanceKm.toString())
+      .set('disponibilidad', disponibilidad).set('sector', sector);
 
     if (categoria && categoria !== 'todas') {
       params = params.set('categoria', categoria);
     }
 
     return this.http.get<ApiResponse<Tool[]>>(`${this.API_URL}/nearby`, { params });
+  }
+
+  reportTool(id: string, detail: string) {
+    return this.http.post(`${this.API_URL}/${id}/report`, { detail });
   }
 
   getToolById(id: string): Observable<ApiResponse<Tool>> {
@@ -60,7 +81,7 @@ export class ToolService {
     return this.http.post<ApiResponse<Tool>>(this.API_URL, toolData);
   }
 
-  updateTool(id: string, toolData: Partial<Tool>): Observable<ApiResponse<Tool>> {
+  updateTool(id: string, toolData: Partial<Tool> & { latitud?: number; longitud?: number }): Observable<ApiResponse<Tool>> {
     return this.http.put<ApiResponse<Tool>>(`${this.API_URL}/${id}`, toolData);
   }
 

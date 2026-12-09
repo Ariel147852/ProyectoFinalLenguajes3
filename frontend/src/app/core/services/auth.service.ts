@@ -65,6 +65,18 @@ export class AuthService {
     return this.http.get<ApiResponse<Profile>>(`${this.API_URL}/profile`);
   }
 
+  refreshProfile(): Observable<ApiResponse<Profile>> {
+    const token = this.getToken();
+    return this.getProfile().pipe(tap(({ data }) => {
+      const user = this.currentUser();
+      if (!token || token !== this.getToken() || !user || user.id !== data?.id) return;
+      const { nombre, email, telefono, direccionZona } = data;
+      if (nombre === user.nombre && email === user.email &&
+          telefono === user.telefono && direccionZona === user.direccionZona) return;
+      this.setSession(token, { ...user, nombre, email, telefono, direccionZona });
+    }));
+  }
+
   updateProfile(changes: ProfileChanges): Observable<ApiResponse<Profile>> {
     const sessionToken = this.getToken();
     return this.http.patch<ApiResponse<Profile>>(`${this.API_URL}/profile`, changes).pipe(
@@ -83,13 +95,14 @@ export class AuthService {
   }
 
   updateDatosFinancieros(payload: DatosFinancieros): Observable<ApiResponse<DatosFinancieros>> {
+    const sessionToken = this.getToken();
     return this.http.put<ApiResponse<DatosFinancieros>>(`${this.API_URL}/datos-financieros`, payload).pipe(
       tap(res => {
         if (res.success && res.data) {
           const user = this.currentUser();
-          if (user) {
+          if (user && sessionToken && this.getToken() === sessionToken) {
             const updated = { ...user, datosFinancieros: res.data };
-            this.setSession(this.getToken() || '', updated);
+            this.setSession(sessionToken, updated);
           }
         }
       })
@@ -103,8 +116,11 @@ export class AuthService {
   }
 
   private setSession(token: string, user: User): void {
+    const cachedUser = user.datosFinancieros?.qrDeUnaUrl
+      ? { ...user, datosFinancieros: { ...user.datosFinancieros, qrDeUnaUrl: undefined } }
+      : user;
     localStorage.setItem('token', token);
-    localStorage.setItem('user', JSON.stringify(user));
+    localStorage.setItem('user', JSON.stringify(cachedUser));
     this.currentUser.set(user);
   }
 

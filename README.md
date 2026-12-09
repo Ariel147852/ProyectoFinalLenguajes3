@@ -144,3 +144,17 @@ Para acceder desde otro equipo de la misma red, usa `http://<IP-del-equipo-servi
    - Autenticación mediante tokens JWT y middleware de protección en rutas privadas.
    - Manejo de estado en Angular con **Signals** (`currentUser`, `isAuthenticated`, `isAdmin`).
 
+
+
+## Seguimiento, estadísticas y copias de seguridad
+
+MongoDB crea las colecciones e índices de notificaciones, favoritos, evidencias, incidencias, categorías y auditoría cuando se inicia el backend. Los campos nuevos de historial, QR, archivo y adjuntos son opcionales en registros anteriores. El seguimiento usa las fechas originales disponibles para mostrar eventos antiguos. Los estados y comprobantes existentes se conservan.
+
+El propietario genera un código de entrega o devolución desde el seguimiento del préstamo. El solicitante lo confirma escaneando el QR o introduciendo el código manual. La cámara, el micrófono y la geolocalización requieren el permiso del navegador y un contexto seguro (HTTPS o localhost).
+
+Para generar copias desde el panel, instala MongoDB Database Tools y deja `mongodump` disponible en PATH. Configura las siguientes variables en el servidor:
+
+- `TOOLLIBRARY_MONGODUMP_CONFIG`: ruta absoluta al archivo de configuración de mongodump que apunta a la base de ToolLibrary.
+- `TOOLLIBRARY_BACKUP_DIR`: ruta absoluta a un directorio privado existente y con permisos de escritura para el servidor.
+
+Los archivos comprimidos se escriben en ese directorio. El panel muestra el nombre del archivo y registra la acción en la auditoría.

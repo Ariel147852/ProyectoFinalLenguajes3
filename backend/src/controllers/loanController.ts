@@ -1,17 +1,30 @@
-import { notifyDataChanged } from '../config/socket';
+
+import { Types, isObjectIdOrHexString, Error as MongooseError } from 'mongoose';
 import { Response, NextFunction } from 'express';
 import { Loan } from '../models/Loan';
 import { Tool } from '../models/Tool';
-import { LoanService } from '../services/loanService';
+import { LoanService, ReservationConflict } from '../services/loanService';
 import { ApiResponse } from '../views/apiResponse';
 import { AuthenticatedRequest } from '../middlewares/authMiddleware';
+
+function handleLoanError(error: unknown, res: Response, next: NextFunction): void {
+  if (error instanceof ReservationConflict) {
+    ApiResponse.error({ res, statusCode: 409, message: error.message });
+    return;
+  }
+  if (error instanceof MongooseError.VersionError) {
+    ApiResponse.error({ res, statusCode: 409, message: 'El préstamo cambió. Revisa su estado actualizado.' });
+    return;
+  }
+  next(error);
+}
 
 export const requestLoan = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { herramientaId, fechaInicio, fechaFin, notasSolicitante } = req.body;
     const solicitanteId = req.user?.id;
 
-    if (!herramientaId || !fechaInicio || !fechaFin) {
+    if (typeof herramientaId !== 'string' || !isObjectIdOrHexString(herramientaId) || !fechaInicio || !fechaFin) {
       ApiResponse.error({
         res,
         statusCode: 400,
@@ -55,31 +68,24 @@ export const requestLoan = async (req: AuthenticatedRequest, res: Response, next
     const fin = validation.fin;
 
     // Regla de Negocio Crítica: Anti-solapamiento de fechas
-    const hasOverlap = await LoanService.checkOverlap(herramientaId, inicio, fin);
-    if (hasOverlap) {
-      ApiResponse.error({
-        res,
-        statusCode: 409,
-        message: 'La herramienta ya se encuentra reservada en el rango de fechas seleccionado'
+    const loan = await LoanService.withReservationLock(String(tool._id), async () => {
+      const duplicate = await Loan.exists({
+        herramientaId: tool._id, solicitanteId, estado: 'pendiente',
+        fechaInicio: { $lte: fin }, fechaFin: { $gte: inicio }
       });
-      return;
-    }
-
-    const fechaLimitePago = new Date(Date.now() + 15 * 60 * 1000); // 15 minutos exactos
-
-    const loan = await Loan.create({
-      herramientaId: tool._id,
-      solicitanteId,
-      propietarioId: tool.propietarioId,
-      fechaInicio: inicio,
-      fechaFin: fin,
-      notasSolicitante: notasSolicitante || '',
-      estado: 'pendiente',
-      estadoPago: 'pendiente_pago',
-      fechaLimitePago
+      if (duplicate || await LoanService.checkOverlap(String(tool._id), inicio, fin)) {
+        throw new ReservationConflict('Ya existe una solicitud o reserva para estas fechas');
+      }
+      return Loan.create({
+        herramientaId: tool._id, solicitanteId, propietarioId: tool.propietarioId,
+        fechaInicio: inicio, fechaFin: fin, notasSolicitante: notasSolicitante || '',
+        estado: 'pendiente', estadoPago: 'pendiente_pago',
+        fechaLimitePago: new Date(Date.now() + 15 * 60_000),
+        timeline: [{ state: 'pendiente', at: new Date(), actorId: solicitanteId }]
+      });
     });
 
-    notifyDataChanged('loans', { users: [String(loan.solicitanteId), String(loan.propietarioId)] });
+    LoanService.publishChange(loan);
 
     const populatedLoan = await Loan.findById(loan._id)
       .populate('herramientaId', 'nombre categoria imagenes')
@@ -91,7 +97,7 @@ export const requestLoan = async (req: AuthenticatedRequest, res: Response, next
       data: populatedLoan
     });
   } catch (error) {
-    next(error);
+    handleLoanError(error, res, next);
   }
 };
 
@@ -131,35 +137,20 @@ export const respondToLoan = async (req: AuthenticatedRequest, res: Response, ne
     }
 
     if (accion === 'aprobar') {
-      // Revalidación anti-carrera al aprobar
-      const hasOverlap = await LoanService.checkOverlap(
-        loan.herramientaId.toString(),
-        loan.fechaInicio,
-        loan.fechaFin,
-        loan._id.toString()
-      );
-
-      if (hasOverlap) {
-        ApiResponse.error({
-          res,
-          statusCode: 409,
-          message: 'Existe un conflicto con otro préstamo previamente confirmado en estas fechas'
-        });
-        return;
-      }
-
       loan.estado = 'aprobado';
     } else {
       loan.estado = 'rechazado';
+      loan.estadoPago = 'rechazado';
     }
 
     if (notasPropietario) {
       loan.notasPropietario = notasPropietario;
     }
 
-    await loan.save();
-    notifyDataChanged('loans', { admins: true, users: [String(loan.solicitanteId), String(loan.propietarioId)] });
-    notifyDataChanged('availability');
+    loan.timeline.push({ state: loan.estado, at: new Date(), actorId: new Types.ObjectId(req.user!.id) });
+    if (loan.estado === 'aprobado') await LoanService.saveApproval(loan);
+    else await loan.save();
+    LoanService.publishChange(loan);
 
     ApiResponse.success({
       res,
@@ -167,80 +158,27 @@ export const respondToLoan = async (req: AuthenticatedRequest, res: Response, ne
       data: loan
     });
   } catch (error) {
-    next(error);
+    handleLoanError(error, res, next);
   }
 };
 
-export const deliverLoan = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+export const cancelLoan = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const { id } = req.params;
-    const loan = await Loan.findById(id);
-
-    if (!loan) {
-      ApiResponse.error({ res, statusCode: 404, message: 'Préstamo no encontrado' });
-      return;
+    const account = req.user!.id;
+    const loan = await Loan.findOne({ _id: req.params.id, $or: [{ solicitanteId: account }, { propietarioId: account }] });
+    if (!loan) return void ApiResponse.error({ res, statusCode: 404, message: 'Solicitud no encontrada' });
+    const pending = loan.estado === 'pendiente' && loan.estadoPago === 'pendiente_pago' &&
+      String(loan.solicitanteId) === account;
+    if (!pending && loan.estado !== 'aprobado') {
+      return void ApiResponse.error({ res, statusCode: 409, message: 'Solo se puede cancelar una solicitud sin comprobante o una reserva sin entregar' });
     }
-
-    if (loan.propietarioId.toString() !== req.user?.id) {
-      ApiResponse.error({ res, statusCode: 403, message: 'Solo el propietario puede registrar la entrega' });
-      return;
-    }
-
-    if (loan.estado !== 'aprobado') {
-      ApiResponse.error({ res, statusCode: 400, message: 'El préstamo debe estar aprobado para registrar la entrega' });
-      return;
-    }
-
-    loan.estado = 'en_curso';
-    loan.fechaEntregaReal = new Date();
+    loan.estado = 'cancelado';
+    if (loan.estadoPago !== 'validado') loan.estadoPago = 'rechazado';
+    loan.timeline.push({ state: loan.estado, at: new Date(), actorId: new Types.ObjectId(req.user!.id) });
     await loan.save();
-    notifyDataChanged('loans', { admins: true, users: [String(loan.solicitanteId), String(loan.propietarioId)] });
-    notifyDataChanged('availability');
-
-    ApiResponse.success({
-      res,
-      message: 'Entrega registrada exitosamente. Préstamo ahora en curso',
-      data: loan
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-export const returnLoan = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
-  try {
-    const { id } = req.params;
-    const loan = await Loan.findById(id);
-
-    if (!loan) {
-      ApiResponse.error({ res, statusCode: 404, message: 'Préstamo no encontrado' });
-      return;
-    }
-
-    if (loan.propietarioId.toString() !== req.user?.id) {
-      ApiResponse.error({ res, statusCode: 403, message: 'Solo el propietario puede registrar la devolución' });
-      return;
-    }
-
-    if (loan.estado !== 'en_curso') {
-      ApiResponse.error({ res, statusCode: 400, message: 'El préstamo debe estar en curso para registrar la devolución' });
-      return;
-    }
-
-    loan.estado = 'devuelto';
-    loan.fechaDevolucionReal = new Date();
-    await loan.save();
-    notifyDataChanged('loans', { admins: true, users: [String(loan.solicitanteId), String(loan.propietarioId)] });
-    notifyDataChanged('availability');
-
-    ApiResponse.success({
-      res,
-      message: 'Devolución registrada exitosamente. Herramienta devuelta',
-      data: loan
-    });
-  } catch (error) {
-    next(error);
-  }
+    LoanService.publishChange(loan);
+    ApiResponse.success({ res });
+  } catch (error) { handleLoanError(error, res, next); }
 };
 
 export const getMyBorrowerLoans = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
@@ -255,7 +193,7 @@ export const getMyBorrowerLoans = async (req: AuthenticatedRequest, res: Respons
 
     ApiResponse.success({ res, data: loans });
   } catch (error) {
-    next(error);
+    handleLoanError(error, res, next);
   }
 };
 
@@ -271,7 +209,7 @@ export const getMyLenderLoans = async (req: AuthenticatedRequest, res: Response,
 
     ApiResponse.success({ res, data: loans });
   } catch (error) {
-    next(error);
+    handleLoanError(error, res, next);
   }
 };
 
@@ -307,8 +245,9 @@ export const subirComprobantePago = async (req: AuthenticatedRequest, res: Respo
     if (loan.fechaLimitePago && loan.fechaLimitePago < ahora) {
       loan.estado = 'cancelado';
       loan.estadoPago = 'rechazado';
+      loan.timeline.push({ state: 'cancelado', at: ahora });
       await loan.save();
-      notifyDataChanged('loans', { users: [String(loan.solicitanteId), String(loan.propietarioId)] });
+      LoanService.publishChange(loan);
 
       ApiResponse.error({
         res,
@@ -324,7 +263,7 @@ export const subirComprobantePago = async (req: AuthenticatedRequest, res: Respo
     loan.fechaPagoSubido = ahora;
     loan.estadoPago = 'pendiente_validacion';
     await loan.save();
-    notifyDataChanged('loans', { users: [String(loan.solicitanteId), String(loan.propietarioId)] });
+    LoanService.publishChange(loan);
 
     ApiResponse.success({
       res,
@@ -332,7 +271,7 @@ export const subirComprobantePago = async (req: AuthenticatedRequest, res: Respo
       data: loan
     });
   } catch (error) {
-    next(error);
+    handleLoanError(error, res, next);
   }
 };
 
@@ -358,6 +297,11 @@ export const validarPagoPrestamo = async (req: AuthenticatedRequest, res: Respon
       return;
     }
 
+    if (loan.estado !== 'pendiente' || loan.estadoPago !== 'pendiente_validacion') {
+      ApiResponse.error({ res, statusCode: 409, message: 'El préstamo no tiene un pago pendiente de validación.' });
+      return;
+    }
+
     if (accion === 'validar') {
       loan.estadoPago = 'validado';
       loan.estado = 'aprobado';
@@ -370,9 +314,10 @@ export const validarPagoPrestamo = async (req: AuthenticatedRequest, res: Respon
       }
     }
 
-    await loan.save();
-    notifyDataChanged('loans', { admins: true, users: [String(loan.solicitanteId), String(loan.propietarioId)] });
-    notifyDataChanged('availability');
+    loan.timeline.push({ state: loan.estado, at: new Date(), actorId: new Types.ObjectId(req.user!.id) });
+    if (loan.estado === 'aprobado') await LoanService.saveApproval(loan);
+    else await loan.save();
+    LoanService.publishChange(loan);
 
     ApiResponse.success({
       res,
@@ -380,7 +325,7 @@ export const validarPagoPrestamo = async (req: AuthenticatedRequest, res: Respon
       data: loan
     });
   } catch (error) {
-    next(error);
+    handleLoanError(error, res, next);
   }
 };
 

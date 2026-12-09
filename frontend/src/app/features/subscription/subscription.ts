@@ -15,7 +15,7 @@ import { BankDetails, PaymentReceipt, SubscriptionStatus } from '../../core/mode
   standalone: true,
   imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './subscription.html',
-  styleUrls: ['./subscription.css']
+  styleUrls: ['../profile/profile-shared.css', './subscription.css']
 })
 export class SubscriptionComponent implements OnInit {
   subStatus = signal<SubscriptionStatus | null>(null);

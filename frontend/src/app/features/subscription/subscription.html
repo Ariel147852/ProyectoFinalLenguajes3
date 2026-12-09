@@ -1,12 +1,11 @@
 <div class="subscription-page-container">
   <!-- Header Section -->
-  <div class="page-header">
-    <div class="header-badge">Monetización y Membresías</div>
-    <h1>Planes, Suscripciones y Métodos de Pago</h1>
+  <header class="profile-section-heading">
+    <h2>Plan y suscripción</h2>
     <p>
-      Accede a la biblioteca comunitaria, comparte tus herramientas con vecinos y gestiona tus comprobantes de pago.
+      Consulta tu membresía, los cupos para publicar y tus comprobantes de pago.
     </p>
-  </div>
+  </header>
 
   <!-- Feedback Alert -->
   @if (feedbackMessage()) {
@@ -21,7 +20,7 @@
 
   <!-- Status & Limits Card -->
   @if (subStatus(); as sub) {
-    <div class="status-summary-card" [class.status-active]="sub.estadoSuscripcion === 'activa'" [class.status-expired]="sub.estadoSuscripcion !== 'activa'">
+    <div class="profile-card status-summary-card" [class.status-active]="sub.estadoSuscripcion === 'activa'" [class.status-expired]="sub.estadoSuscripcion !== 'activa'">
       <div class="status-header">
         <div class="status-title-group">
           <span class="status-indicator-dot"></span>
@@ -80,7 +79,7 @@
   <!-- Pricing Plans Section -->
   <div class="plans-grid">
     <!-- Plan Mensual Card -->
-    <div class="plan-card featured-plan">
+    <div class="profile-card plan-card featured-plan">
       <div class="plan-badge">Plan Recomendado</div>
 
       <h2 class="plan-name">Suscripción Mensual</h2>
@@ -109,7 +108,7 @@
     </div>
 
     <!-- Herramientas Extras Card -->
-    <div class="plan-card">
+    <div class="profile-card plan-card">
       <div class="plan-badge badge-secondary">Para Coleccionistas</div>
 
       <h2 class="plan-name">Herramientas Extras</h2>
@@ -140,8 +139,8 @@
   <!-- Bank Information & Payment Submission Section -->
   <div class="payment-action-section">
     <!-- Official Platform Account Card -->
-    <div class="bank-card">
-      <div class="bank-card-header">
+    <div class="profile-card">
+      <div class="profile-card-heading bank-card-header">
 
         <div>
           <h3>Cuentas Oficiales de ToolLibrary</h3>
@@ -247,8 +246,8 @@
     </div>
 
     <!-- Receipt Upload Form Card -->
-    <div class="form-card">
-      <div class="form-card-header">
+    <div class="profile-card">
+      <div class="profile-card-heading form-card-header">
 
         <div>
           <h3>Enviar Comprobante de Pago</h3>
@@ -411,7 +410,7 @@
   </div>
 
   <!-- User's Payments History Section -->
-  <div class="history-section">
+  <div class="profile-card">
     <div class="history-header">
       <h2>Historial de Mis Pagos y Comprobantes</h2>
       <span class="history-count">{{ myPayments().length }} pagos registrados</span>

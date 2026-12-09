@@ -19,7 +19,7 @@
         @if (!authService.isAdmin()) {
           <a routerLink="/loans" routerLinkActive="active">Mis Préstamos</a>
           <a
-            routerLink="/financial-data"
+            routerLink="/profile/financial-data"
             routerLinkActive="active"
             class="nav-link-cobros"
             title="Configura tu cuenta y QR de DeUna para recibir pagos cuando prestas herramientas"
@@ -27,7 +27,7 @@
              Cobros (Mi QR)
           </a>
           <a
-            routerLink="/subscription"
+            routerLink="/profile/subscription"
             routerLinkActive="active"
             class="nav-link-plan"
             title="Membresía de $5/mes para publicar herramientas en la plataforma"

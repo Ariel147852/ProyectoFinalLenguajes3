@@ -1,0 +1,47 @@
+.admin-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: .75rem;
+  padding: 1rem;
+  margin: .75rem 0 1rem;
+  border: 1px solid #e2e8f0;
+  border-radius: .75rem;
+  background: #f8fafc;
+}
+
+.admin-filters label {
+  display: grid;
+  flex: 1 1 9rem;
+  gap: .35rem;
+  min-width: 0;
+  font-size: .875rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.admin-filters .filter-search { flex-basis: 16rem; }
+
+.admin-filters input,
+.admin-filters select {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: .5rem .7rem;
+  border: 1px solid #cbd5e1;
+  border-radius: .5rem;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+}
+
+.admin-filters input:focus-visible,
+.admin-filters select:focus-visible {
+  outline: 2px solid #047857;
+  outline-offset: 1px;
+}
+
+.filter-count {
+  color: #475569;
+  font-size: .875rem;
+}

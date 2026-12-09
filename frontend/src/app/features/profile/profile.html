@@ -14,8 +14,15 @@
   @if (profile(); as account) {
     <div class="profile-grid">
       <form class="panel" #profileForm="ngForm" (ngSubmit)="save(profileForm)" novalidate>
-        <h2>Datos personales</h2>
-        <fieldset [disabled]="saving()">
+        <div class="panel-header-row">
+          <h2>Datos personales</h2>
+          @if (!editing()) {
+            <button type="button" class="btn btn-primary btn-sm" (click)="startEditing()">
+              Editar información
+            </button>
+          }
+        </div>
+        <fieldset [disabled]="!editing() || saving()">
           <div class="fields">
             @for (field of fields; track field.key) {
               <div class="field">
@@ -32,12 +39,14 @@
               </div>
             }
           </div>
-          <div class="actions">
-            <button type="button" class="btn btn-secondary" [disabled]="!profileForm.dirty" (click)="cancel(profileForm)">Cancelar</button>
-            <button type="submit" class="btn btn-primary" [disabled]="!profileForm.dirty || saving()">
-              {{ saving() ? 'Guardando…' : 'Guardar cambios' }}
-            </button>
-          </div>
+          @if (editing()) {
+            <div class="actions">
+              <button type="button" class="btn btn-secondary" [disabled]="saving()" (click)="cancel(profileForm)">Cancelar</button>
+              <button type="submit" class="btn btn-primary" [disabled]="!profileForm.dirty || saving()">
+                {{ saving() ? 'Guardando…' : 'Guardar cambios' }}
+              </button>
+            </div>
+          }
         </fieldset>
       </form>
 

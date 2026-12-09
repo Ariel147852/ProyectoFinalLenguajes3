@@ -21,12 +21,14 @@
   "author": "Lenguajes de Programación III",
   "license": "ISC",
   "dependencies": {
+    "@types/nodemailer": "^8.0.2",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.9.2",
+    "nodemailer": "^10.6.6",
     "socket.io": "^4.8.4"
   },
   "devDependencies": {
@@ -38,5 +40,8 @@
     "ts-node": "^10.9.2",
     "ts-node-dev": "^2.0.0",
     "typescript": "^5.7.2"
+  },
+  "overrides": {
+    "ws": "^8.23.1"
   }
 }

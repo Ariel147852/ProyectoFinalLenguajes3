@@ -7,6 +7,7 @@ export interface IReview extends Document {
   receptorId: Types.ObjectId;
   calificacion: number;
   comentario: string;
+  workflow?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -34,9 +35,10 @@ const ReviewSchema = new Schema<IReview>(
       min: 1,
       max: 5
     },
+    workflow: Boolean,
     comentario: {
       type: String,
-      required: true,
+      default: '',
       trim: true
     }
   },
@@ -46,6 +48,7 @@ const ReviewSchema = new Schema<IReview>(
 );
 
 ReviewSchema.index({ receptorId: 1 });
+ReviewSchema.index({ prestamoId: 1, emisorId: 1 }, { unique: true, partialFilterExpression: { workflow: true } });
 
 export const Review = model<IReview>('Review', ReviewSchema);
 

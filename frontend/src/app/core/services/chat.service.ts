@@ -1,13 +1,14 @@
 import { API_BASE_URL, API_ORIGIN } from '../api-endpoints';
 import { effect, Injectable, OnDestroy } from '@angular/core';
+import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { io, Socket } from 'socket.io-client';
 import { auditTime, BehaviorSubject, filter, merge, Observable, Subject } from 'rxjs';
-import { ChatMessage, ChatContentType } from '../models/chat.model';
+import { ChatMessage, ChatContentType, LoanConversation, LoanChatMessage } from '../models/chat.model';
 import { AuthService } from './auth.service';
 import { ApiResponse } from '../models/api.model';
 
-type LiveData = 'payments' | 'users' | 'loans' | 'availability' | 'tools' | 'subscription';
+type LiveData = 'admin-operations' | 'categories' | 'loan-progress' | 'notifications' | 'favorites' | 'profile' | 'user-names' | 'loan-chat' | 'loan-chat-list' | 'payments' | 'users' | 'loans' | 'availability' | 'tools' | 'subscription';
 
 export interface DirectChatRequest {
   userId: string;
@@ -25,6 +26,7 @@ export function directRoomId(userId: string): string {
 export class ChatService implements OnDestroy {
   private socket: Socket;
   private readonly SOCKET_URL = API_ORIGIN || window.location.origin;
+  private readonly LOAN_URL = `${API_BASE_URL}/loan-chat`;
   private readonly API_URL = `${API_BASE_URL}/chat`;
 
   private messageSubject = new Subject<ChatMessage>();
@@ -41,7 +43,53 @@ export class ChatService implements OnDestroy {
   private openDirectSubject = new Subject<DirectChatRequest>();
   public openDirect$ = this.openDirectSubject.asObservable();
 
-  constructor(private http: HttpClient, authService: AuthService) {
+  private readonly openLoanSubject = new Subject<string>();
+  readonly openLoan$ = this.openLoanSubject.asObservable();
+  private readonly loanActivity = new Subject<{ loanId: string; kind: 'typing' | 'message' | 'status'; text: string }>();
+  readonly loanActivity$ = this.loanActivity.asObservable();
+
+  openLoan(id: string): void {
+    this.openLoanSubject.next(id);
+  }
+
+  getLoanConversations(): Observable<ApiResponse<LoanConversation[]>> {
+    return this.http.get<ApiResponse<LoanConversation[]>>(this.LOAN_URL);
+  }
+
+  getLoanHistory(id: string, before?: string): Observable<ApiResponse<LoanChatMessage[]>> {
+    return this.http.get<ApiResponse<LoanChatMessage[]>>(`${this.LOAN_URL}/${id}`, {
+      params: before ? { before } : {}
+    });
+  }
+
+  getLoanAttachment(id: string, messageId: string): Observable<Blob> {
+    return this.http.get(`${this.LOAN_URL}/${id}/media/${messageId}`, { responseType: 'blob' });
+  }
+
+  searchLoan(id: string, q: string) {
+    return this.http.get<ApiResponse<LoanChatMessage[]>>(`${this.LOAN_URL}/${id}/search`, { params: { q } });
+  }
+
+  archiveLoan(id: string, active: boolean) {
+    return this.http.put(`${this.LOAN_URL}/${id}/archive`, { active });
+  }
+
+  sendLoanMessage(id: string, text: string, attachment: { tipo: ChatContentType; url: string; name: string } | undefined,
+    options: { clientId: string; replyTo?: string; location?: { lat: number; lng: number } }): Observable<ApiResponse<{ _id: string }>> {
+    return this.http.post<ApiResponse<{ _id: string }>>(`${this.LOAN_URL}/${id}`, {
+      ...options, text, tipoContenido: attachment?.tipo ?? 'texto', mediaUrl: attachment?.url ?? '', filename: attachment?.name
+    });
+  }
+
+  readLoanMessages(id: string, through: string): Observable<unknown> {
+    return this.http.patch(`${this.LOAN_URL}/${id}/read`, { through });
+  }
+
+  loanTyping(id: string): void {
+    if (this.socket.connected) this.socket.volatile.emit('loan_chat_typing', id);
+  }
+
+  constructor(private http: HttpClient, authService: AuthService, router: Router) {
     this.socket = io(this.SOCKET_URL, {
       autoConnect: false,
       reconnection: true,
@@ -55,14 +103,22 @@ export class ChatService implements OnDestroy {
       this.reconnected.next();
     });
 
-    this.socket.on('disconnect', () => {
+    this.socket.on('disconnect', reason => {
       console.log('[WebSocket Client] Desconectado');
       this.isConnectedSubject.next(false);
+      if (reason === 'io server disconnect' && authService.isAuthenticated()) {
+        authService.logout();
+        void router.navigate(['/login']);
+      }
     });
 
     this.socket.on('receive_message', (msg: ChatMessage) => {
       this.messageSubject.next(msg);
     });
+
+    this.socket.on('loan_chat_typing', ({ loanId }) => this.loanActivity.next({ loanId, kind: 'typing', text: '' }));
+    this.socket.on('loan_chat_message', ({ loanId }) => this.loanActivity.next({ loanId, kind: 'message', text: 'Nuevo mensaje de préstamo' }));
+    this.socket.on('loan_status', ({ loanId, text }) => this.loanActivity.next({ loanId, text, kind: 'status' }));
 
     this.socket.on('data_changed', (topic: LiveData) => this.dataChanged.next(topic));
 
@@ -77,7 +133,7 @@ export class ChatService implements OnDestroy {
       if (sessionChanged) {
         this.rooms.clear();
         if (token && user) {
-          this.joinRoom('comunidad_general');
+          if (user.rol === 'admin') this.joinRoom('comunidad_general');
           const id = user.id || (user as { _id?: string })._id;
           if (id) this.joinRoom(directRoomId(id));
         }

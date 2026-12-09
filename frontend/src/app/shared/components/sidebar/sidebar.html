@@ -47,9 +47,10 @@
             <a class="nav-link" [class.primary-link]="link.primary" [routerLink]="link.path"
                routerLinkActive="active" [routerLinkActiveOptions]="{ exact: link.path === '/' }"
                ariaCurrentWhenActive="page" [attr.aria-label]="link.label"
-               [attr.title]="link.label" (click)="mobileOpen.set(false)">
+               [attr.title]="link.path === '/notifications' && unread() ? link.label + ' (' + unread() + ' sin leer)' : link.label" (click)="mobileOpen.set(false)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="link.icon"/></svg>
               <span class="link-label">{{ link.label }}</span>
+              @if (link.path === '/notifications' && unread()) { <span class="sidebar-count" [attr.aria-label]="unread() + ' sin leer'">{{ unread() }}</span> }
             </a>
           }
         </div>

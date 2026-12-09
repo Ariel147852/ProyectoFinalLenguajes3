@@ -33,12 +33,24 @@ export interface ILoan extends Document {
   fechaDevolucionReal?: Date;
   notasSolicitante?: string;
   notasPropietario?: string;
+  timeline: { state: LoanStatus; at: Date; actorId?: Types.ObjectId }[];
+  handoff?: { action: 'deliver' | 'return'; hash: string; expiresAt: Date };
+  archivedChatBy?: Types.ObjectId[];
   createdAt: Date;
   updatedAt: Date;
 }
 
 const LoanSchema = new Schema<ILoan>(
   {
+    archivedChatBy: { type: [Schema.Types.ObjectId], select: false },
+    timeline: {
+      type: [{ _id: false, state: String, at: Date, actorId: Schema.Types.ObjectId }],
+      default: []
+    },
+    handoff: {
+      type: new Schema({ action: String, hash: String, expiresAt: Date }, { _id: false }),
+      select: false
+    },
     herramientaId: {
       type: Schema.Types.ObjectId,
       ref: 'Tool',
@@ -116,13 +128,17 @@ const LoanSchema = new Schema<ILoan>(
     }
   },
   {
-    timestamps: true
+    timestamps: true,
+    optimisticConcurrency: true
   }
 );
 
 LoanSchema.index({ herramientaId: 1, estado: 1 });
 LoanSchema.index({ solicitanteId: 1 });
 LoanSchema.index({ propietarioId: 1 });
+LoanSchema.index({ estado: 1, fechaInicio: 1 });
+LoanSchema.index({ estado: 1, fechaFin: 1 });
+LoanSchema.index({ estado: 1, estadoPago: 1, fechaLimitePago: 1 });
 
 export const Loan = model<ILoan>('Loan', LoanSchema);
 

@@ -620,34 +620,6 @@
 }
 
 /* === Room / Channel Tabs (Chat persona a persona) === */
-.room-tabs {
-  display: flex;
-  gap: 0;
-  overflow-x: auto;
-  background: #f1f5f9;
-  border-bottom: 2px solid #e2e8f0;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-.room-tabs::-webkit-scrollbar { display: none; }
-.room-tab {
-  flex-shrink: 0;
-  padding: 0.5rem 0.9rem;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: #64748b;
-  background: transparent;
-  border: none;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -2px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  white-space: nowrap;
-  text-align: left;
-}
-.room-tab:hover { color: #0f172a; background: rgba(15,23,42,0.05); }
-.room-tab-active { color: #d97706; border-bottom-color: #d97706; background: white; }
-
 .chatbox-with-people {
   width: 700px;
 }
@@ -746,6 +718,16 @@
 .header-info h4, .message-text { overflow-wrap: anywhere; }
 .btn-close-chat, .btn-attach, .btn-send { flex-shrink: 0; }
 .chat-form input[type="text"] { min-width: 0; }
+.loan-menu-item { align-items: flex-start; }
+.loan-menu-details { display: grid; min-width: 0; gap: 0.15rem; text-align: left; }
+.loan-participant, .loan-state, .loan-update, .loan-dates { font-size: 0.75rem; overflow-wrap: anywhere; }
+.loan-context { display: block; font-size: 0.75rem; }
+.loan-update { font-weight: 600; }
+.chat-fab-wrapper .chat-loan-notice { margin-bottom: 0.65rem; max-width: min(19rem, calc(100vw - 2rem)); }
+.chat-loan-notice { padding: 0.4rem 0.7rem; border-radius: 0.5rem; background: var(--primary-light); color: var(--secondary); font-size: 0.78rem; }
+.loan-typing { padding: 0.25rem 0.7rem; font-size: 0.75rem; color: var(--text-secondary); }
+.loan-history-button { align-self: center; }
+
 .chatbox-messages, .neighbor-list { overscroll-behavior: contain; }
 .neighbor-item + .neighbor-item { margin-top: 0.125rem; }
 

@@ -46,7 +46,7 @@
             </div>
             <div class="spec-item">
               <span class="spec-label">Reputación Comunitaria</span>
-              <span class="spec-val">{{ $any(tool()!.propietarioId).reputacionPromedio || '5.0' }} / 5.0</span>
+              <span class="spec-val">{{ $any(tool()!.propietarioId)?.reputacionPromedio != null ? ($any(tool()!.propietarioId).reputacionPromedio | number:'1.1-1') + ' / 5' : 'Sin calificación' }}</span>
             </div>
           </div>
         </div>
@@ -70,7 +70,9 @@
             <ul class="blocked-list">
               @for (range of blockedRanges(); track range.inicio) {
                 <li>
-                   Desde el <strong>{{ range.inicio | date:'dd/MM/yyyy' }}</strong>hasta el <strong>{{ range.fin | date:'dd/MM/yyyy' }}</strong>
+                   Desde el <strong>{{ range.inicio | date:'dd/MM/yyyy' }}</strong>
+                   @if (range.fin) { hasta el <strong>{{ range.fin | date:'dd/MM/yyyy' }}</strong> }
+                   @else { hasta que se registre la devolución }
                   <span class="status-tag">({{ range.estado }})</span>
                 </li>
               }
@@ -81,7 +83,7 @@
 
       <!-- Right Column: Reservation Request Card -->
       <div class="reservation-column">
-        <div class="reservation-card">
+        <div class="reservation-card" id="reservar">
           <h2>Solicitar Préstamo</h2>
           <p class="card-subtitle">Selecciona el rango de fechas para reservar este equipo</p>
 
@@ -91,6 +93,11 @@
             </div>
           }
 
+          <app-availability-calendar [ranges]="blockedRanges()" [today]="todayStr" [start]="fechaInicio" [end]="fechaFin"
+            [selectable]="tool()!.activa" (picked)="chooseDates($event)" />
+          @if (!tool()!.activa) {
+            <p role="status">Esta herramienta ya no está disponible para reservar.</p>
+          } @else {
           <form (ngSubmit)="onSubmitReservation()" class="reservation-form">
             <div class="form-group">
               <label for="fechaInicio">Fecha de Inicio de Retiro *</label>
@@ -119,7 +126,7 @@
             </div>
 
             <!-- Calculador Dinámico de Duración -->
-            @if (calculatedDays()) {
+            @if (calculatedDays() || durationWarning()) {
               <div class="duration-pill" [class.duration-pill-warn]="durationWarning()">
                 @if (durationWarning()) {
                   <span>{{ durationWarning() }}</span>
@@ -156,6 +163,18 @@
               }
             </button>
           </form>
+          }
+          @if (tool()!.activa && $any(tool()!.propietarioId)?._id !== authService.currentUser()?.id && !authService.isAdmin()) {
+            <button class="btn btn-sm btn-outline" type="button" (click)="showReport.set(!showReport())">Reportar publicación</button>
+            @if (showReport()) {
+              <form (ngSubmit)="reportTool()">
+                <label for="report-reason">Motivo del reporte</label>
+                <textarea id="report-reason" name="reportReason" [(ngModel)]="reportText" maxlength="1000" required></textarea>
+                <button class="btn btn-sm btn-outline" [disabled]="isReportSending() || !reportText.trim()" type="submit">Enviar reporte</button>
+              </form>
+            }
+            @if (reportStatus()) { <p role="status">{{ reportStatus() }}</p> }
+          }
         </div>
       </div>
     </div>

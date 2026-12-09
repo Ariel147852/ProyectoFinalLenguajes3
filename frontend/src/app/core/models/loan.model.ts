@@ -34,13 +34,14 @@ export interface Loan {
   fechaDevolucionReal?: string;
   notasSolicitante?: string;
   notasPropietario?: string;
+  timeline?: Array<{ state: LoanStatus; at: string; actorId?: string }>;
   createdAt: string;
   updatedAt: string;
 }
 
 export interface BlockedDateRange {
   inicio: string;
-  fin: string;
+  fin: string | null;
   estado: string;
 }
 

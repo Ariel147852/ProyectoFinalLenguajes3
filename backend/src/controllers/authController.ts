@@ -2,6 +2,7 @@ import { notifyDataChanged } from '../config/socket';
 import { Request, Response, NextFunction } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import nodemailer from 'nodemailer';
 import { IUser, User } from '../models/User';
 import { VerificationCode } from '../models/VerificationCode';
 import { ENV } from '../config/env';
@@ -152,7 +153,7 @@ export const register = async (req: Request, res: Response, next: NextFunction):
       cedula: cedula.trim(),
       cedulaFrontalUrl: cedulaFrontalUrl.trim(),
       cedulaPosteriorUrl: cedulaPosteriorUrl.trim(),
-      cedulaVerificada: true,
+      cedulaVerificada: false,
       rol: 'user',
       datosFinancieros: {
         banco: 'Banco Pichincha',
@@ -382,6 +383,8 @@ export const updateProfile = async (req: AuthenticatedRequest, res: Response, ne
     }
 
     notifyDataChanged('users', { admins: true });
+    notifyDataChanged('profile', { users: [user.id] });
+    notifyDataChanged('user-names');
     res.set('Cache-Control', 'no-store');
     ApiResponse.success({ res, message: 'Cambios guardados correctamente', data: profileData(user) });
   } catch (error) {
@@ -409,7 +412,7 @@ export const getDatosFinancieros = async (req: AuthenticatedRequest, res: Respon
         tipoCuenta: 'Cuenta de Ahorros',
         numeroCuenta: '',
         titular: user.nombre,
-        telefonoDeUna: user.telefono || '',
+        telefonoDeUna: '',
         qrDeUnaUrl: ''
       }
     });
@@ -426,70 +429,52 @@ export const updateDatosFinancieros = async (req: AuthenticatedRequest, res: Res
       return;
     }
 
-    const { banco, tipoCuenta, numeroCuenta, titular, telefonoDeUna, qrDeUnaUrl } = req.body;
-
-    // Validación de Titular: solo letras y espacios
-    if (titular && !/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]{3,60}$/.test(titular.trim())) {
-      ApiResponse.error({
-        res,
-        statusCode: 400,
-        message: 'El nombre del titular debe contener únicamente letras y espacios (sin números)'
-      });
+    const { banco, tipoCuenta, numeroCuenta, titular, telefonoDeUna, qrDeUnaUrl } = req.body ?? {};
+    if ([banco, tipoCuenta, numeroCuenta, titular, telefonoDeUna, qrDeUnaUrl]
+      .some(value => value !== undefined && typeof value !== 'string')) {
+      ApiResponse.error({ res, statusCode: 400, message: 'Los datos de cobro deben enviarse como texto' });
       return;
     }
 
-    // Validación de Número de Cuenta: solo números
-    const cleanCuenta = numeroCuenta ? numeroCuenta.trim() : '';
-    if (cleanCuenta) {
-      if (!/^\d+$/.test(cleanCuenta)) {
-        ApiResponse.error({
-          res,
-          statusCode: 400,
-          message: 'El número de cuenta bancaria debe contener únicamente números, no se admiten letras'
-        });
-        return;
-      }
-      if (cleanCuenta.length < 6 || cleanCuenta.length > 20) {
-        ApiResponse.error({
-          res,
-          statusCode: 400,
-          message: 'El número de cuenta bancaria debe tener entre 6 y 20 dígitos numéricos'
-        });
-        return;
-      }
-    }
-
-    // Validación de Teléfono DeUna: solo números y 10 dígitos
-    const cleanTelDeUna = telefonoDeUna ? telefonoDeUna.trim() : '';
-    if (cleanTelDeUna) {
-      if (!/^\d+$/.test(cleanTelDeUna)) {
-        ApiResponse.error({
-          res,
-          statusCode: 400,
-          message: 'El teléfono DeUna debe contener únicamente números, no se admiten letras'
-        });
-        return;
-      }
-      if (cleanTelDeUna.length !== 10) {
-        ApiResponse.error({
-          res,
-          statusCode: 400,
-          message: `El teléfono DeUna debe tener exactamente 10 dígitos numéricos (se ingresaron ${cleanTelDeUna.length})`
-        });
-        return;
-      }
-    }
-
-    user.datosFinancieros = {
-      banco: banco ? banco.trim() : 'Banco Pichincha',
-      tipoCuenta: tipoCuenta ? tipoCuenta.trim() : 'Cuenta de Ahorros',
-      numeroCuenta: cleanCuenta,
-      titular: titular ? titular.trim() : user.nombre,
-      telefonoDeUna: cleanTelDeUna || user.telefono || '',
-      qrDeUnaUrl: qrDeUnaUrl ? qrDeUnaUrl.trim() : (user.datosFinancieros?.qrDeUnaUrl || '')
+    const previous = user.datosFinancieros;
+    const data = {
+      banco: banco?.trim() ?? (previous?.banco || 'Banco Pichincha'),
+      tipoCuenta: tipoCuenta?.trim() ?? (previous?.tipoCuenta || 'Cuenta de Ahorros'),
+      numeroCuenta: numeroCuenta?.replace(/[\s-]/g, '') ?? (previous?.numeroCuenta || ''),
+      titular: titular?.trim() ?? (previous?.titular || user.nombre),
+      telefonoDeUna: telefonoDeUna?.replace(/[\s-]/g, '') ?? (previous?.telefonoDeUna || ''),
+      qrDeUnaUrl: qrDeUnaUrl?.trim() ?? (previous?.qrDeUnaUrl || '')
     };
+    const errors: Record<string, string> = {};
+    if (banco !== undefined && (data.banco.length < 2 || data.banco.length > 80 || !/\p{L}/u.test(data.banco))) {
+      errors.banco = 'Ingresa el nombre del banco o cooperativa (2 a 80 caracteres).';
+    }
+    if (tipoCuenta !== undefined && (!data.tipoCuenta || !['Cuenta de Ahorros', 'Cuenta Corriente', previous?.tipoCuenta].includes(data.tipoCuenta))) {
+      errors.tipoCuenta = 'Selecciona un tipo de cuenta.';
+    }
+    if (titular !== undefined && (data.titular.length < 3 || data.titular.length > 60 || !/\p{L}/u.test(data.titular))) {
+      errors.titular = 'Ingresa el nombre del titular (3 a 60 caracteres).';
+    }
+    if (numeroCuenta?.trim() && !/^\d{10}$/.test(data.numeroCuenta)) {
+      errors.numeroCuenta = 'El número de cuenta debe tener exactamente 10 dígitos.';
+    }
+    if (telefonoDeUna?.trim() && !/^\d{10}$/.test(data.telefonoDeUna)) {
+      errors.telefonoDeUna = 'El celular DeUna debe tener exactamente 10 dígitos.';
+    }
+    if (!data.numeroCuenta && !data.telefonoDeUna && !data.qrDeUnaUrl) {
+      errors.numeroCuenta ??= 'Ingresa una cuenta bancaria o configura un método de cobro DeUna.';
+    }
+    if (data.qrDeUnaUrl && data.qrDeUnaUrl !== previous?.qrDeUnaUrl && !isValidPaymentQr(data.qrDeUnaUrl)) {
+      errors.qrDeUnaUrl = 'Selecciona una imagen PNG o JPG de hasta 8 MB.';
+    }
+    if (Object.keys(errors).length) {
+      ApiResponse.error({ res, statusCode: 400, message: 'Revisa los campos señalados.', errors });
+      return;
+    }
 
+    user.datosFinancieros = data;
     await user.save();
+    notifyDataChanged('profile', { users: [user.id] });
 
     ApiResponse.success({
       res,
@@ -500,6 +485,19 @@ export const updateDatosFinancieros = async (req: AuthenticatedRequest, res: Res
     next(error);
   }
 };
+
+function isValidPaymentQr(value: string): boolean {
+  const maxBytes = 8 * 1024 * 1024;
+  if (value.length > Math.ceil(maxBytes / 3) * 4 + 23) return false;
+  const match = /^data:image\/(png|jpeg);base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
+  if (!match || match[2].length % 4 !== 0) return false;
+  const [, type, encoded] = match;
+  const bytes = Buffer.from(encoded, 'base64');
+  if (bytes.length > maxBytes) return false;
+  return type === 'png'
+    ? bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a'
+    : bytes.subarray(0, 3).toString('hex') === 'ffd8ff' && bytes.subarray(-2).toString('hex') === 'ffd9';
+}
 
 /**
  * Genera y envía un código de verificación de 6 dígitos al correo electrónico del usuario.
@@ -539,8 +537,30 @@ export const sendVerificationCode = async (req: Request, res: Response, next: Ne
       verified: false
     });
 
+    let sentViaSmtp = false;
+    if (ENV.SMTP_HOST && ENV.SMTP_USER && ENV.SMTP_PASS) {
+      try {
+        const transporter = nodemailer.createTransport({
+          host: ENV.SMTP_HOST,
+          port: ENV.SMTP_PORT,
+          secure: ENV.SMTP_PORT === 465,
+          auth: { user: ENV.SMTP_USER, pass: ENV.SMTP_PASS }
+        });
+        await transporter.sendMail({
+          from: `"ToolLibrary" <${ENV.SMTP_FROM}>`,
+          to: cleanEmail,
+          subject: 'Tu código de verificación — ToolLibrary',
+          text: `Tu código de verificación de 6 dígitos es: ${code}. Expira en 10 minutos.`,
+          html: `<p>Hola,</p><p>Tu código de verificación para crear tu cuenta en <strong>ToolLibrary</strong> es:</p><h2 style="letter-spacing:4px;color:#d97706;">${code}</h2><p>Este código expira en 10 minutos.</p>`
+        });
+        sentViaSmtp = true;
+      } catch (mailErr) {
+        console.warn('[SMTP] No se pudo enviar correo real, usando modo demo:', mailErr);
+      }
+    }
+
     console.log(`\n======================================================`);
-    console.log(`📧 [EMAIL DE VERIFICACIÓN ENVIADO]`);
+    console.log(`📧 [EMAIL DE VERIFICACIÓN ${sentViaSmtp ? 'ENVIADO POR SMTP' : 'MODO DEMO'}]`);
     console.log(`Para: ${cleanEmail}`);
     console.log(`Tu código de verificación de 6 dígitos es: [ ${code} ]`);
     console.log(`Expira en: 10 minutos`);
@@ -552,8 +572,7 @@ export const sendVerificationCode = async (req: Request, res: Response, next: Ne
       data: {
         email: cleanEmail,
         expiresInMinutes: 10,
-        // En entorno de desarrollo enviamos el devCode para pruebas inmediatas y demostración sin requerir SMTP
-        devCode: code
+        ...(sentViaSmtp && ENV.NODE_ENV === 'production' ? {} : { devCode: code })
       }
     });
   } catch (error) {

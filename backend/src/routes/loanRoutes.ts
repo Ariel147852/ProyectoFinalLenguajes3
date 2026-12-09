@@ -1,9 +1,9 @@
+import loanProgressRoutes from './loanProgressRoutes';
 import { Router } from 'express';
 import {
   requestLoan,
+  cancelLoan,
   respondToLoan,
-  deliverLoan,
-  returnLoan,
   getMyBorrowerLoans,
   getMyLenderLoans,
   subirComprobantePago,
@@ -18,8 +18,8 @@ router.use(authenticateJWT);
 
 router.post('/request', requestLoan);
 router.patch('/:id/respond', respondToLoan);
-router.patch('/:id/deliver', deliverLoan);
-router.patch('/:id/return', returnLoan);
+router.patch('/:id/cancel', cancelLoan);
+router.use('/:id/progress', loanProgressRoutes);
 router.get('/my-borrowed', getMyBorrowerLoans);
 router.get('/my-lent', getMyLenderLoans);
 router.post('/:id/comprobante-pago', subirComprobantePago);

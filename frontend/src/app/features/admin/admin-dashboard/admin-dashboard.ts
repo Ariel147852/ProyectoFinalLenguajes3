@@ -1,22 +1,35 @@
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DestroyRef } from '@angular/core';
-import { Component, OnInit, signal, ChangeDetectorRef, HostListener } from '@angular/core';
+import { Component, OnInit, computed, signal, ChangeDetectorRef, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { AdminService, AdminStats } from '../../../core/services/admin.service';
 import { PaymentService } from '../../../core/services/payment.service';
+import { AdminOperationsComponent } from '../admin-operations';
 import { ChatService } from '../../../core/services/chat.service';
 import { User } from '../../../core/models/user.model';
 import { Subscription } from 'rxjs';
 import { PaymentReceipt } from '../../../core/models/payment.model';
+import { matchesAdminSearch } from '../admin-search';
+
+const ADMIN_TABS = [
+  { id: 'resumen', label: 'Resumen' },
+  { id: 'usuarios', label: 'Usuarios' },
+  { id: 'identidad', label: 'Identidad' },
+  { id: 'pagos', label: 'Pagos' },
+  { id: 'publicaciones', label: 'Publicaciones' },
+  { id: 'categorias', label: 'Categorías' },
+  { id: 'incidencias', label: 'Incidencias' },
+  { id: 'auditoria', label: 'Auditoría' }
+] as const;
 
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, AdminOperationsComponent],
   templateUrl: './admin-dashboard.html',
-  styleUrls: ['./admin-dashboard.css']
+  styleUrls: ['./admin-dashboard.css', '../admin-filters.css']
 })
 export class AdminDashboardComponent implements OnInit {
   stats = signal<AdminStats | null>(null);
@@ -26,9 +39,49 @@ export class AdminDashboardComponent implements OnInit {
   actionMessage = signal<string>('');
   actionType = signal<'success' | 'error'>('success');
 
-  // Pestaña activa ('usuarios' | 'pagos')
-  activeTab = signal<'usuarios' | 'pagos'>('usuarios');
+  protected readonly tabs = ADMIN_TABS;
+  protected readonly activeTab = signal<(typeof ADMIN_TABS)[number]['id']>('resumen');
   paymentFilter = signal<string>('todos');
+  protected readonly userSearch = signal('');
+  protected readonly userRole = signal('');
+  protected readonly userStatus = signal('');
+  protected readonly receiptSearch = signal('');
+  protected readonly receiptType = signal('');
+  protected readonly receiptsLoading = signal(false);
+  protected readonly receiptsError = signal(false);
+
+  protected readonly filteredUsers = computed(() => {
+    const search = this.userSearch();
+    const role = this.userRole();
+    const status = this.userStatus();
+    return this.users().filter(user =>
+      (!role || user.rol === role) &&
+      (!status || Boolean(user.activo) === (status === 'activo')) &&
+      matchesAdminSearch(search, user.nombre, user.email, user.direccionZona)
+    );
+  });
+
+  protected readonly filteredReceipts = computed(() => {
+    const search = this.receiptSearch();
+    const type = this.receiptType();
+    return this.receipts().filter(receipt => {
+      const user = typeof receipt.usuarioId === 'object' ? receipt.usuarioId : undefined;
+      return (!type || receipt.tipoPago === type) &&
+        matchesAdminSearch(search, user?.nombre, user?.email, receipt.bancoOrigen, receipt.numeroComprobante);
+    });
+  });
+
+  protected resetUserFilters(): void {
+    this.userSearch.set('');
+    this.userRole.set('');
+    this.userStatus.set('');
+  }
+
+  protected resetReceiptFilters(): void {
+    this.receiptSearch.set('');
+    this.receiptType.set('');
+    if (this.paymentFilter() !== 'todos' || this.receiptsError()) this.loadReceipts('todos');
+  }
 
   // Modales
   activeReceiptModal = signal<PaymentReceipt | null>(null);
@@ -91,12 +144,21 @@ export class AdminDashboardComponent implements OnInit {
     this.paymentFilter.set(f);
 
     this.receiptsRequest?.unsubscribe();
+    this.receiptsLoading.set(true);
+    this.receiptsError.set(false);
     this.receiptsRequest = this.paymentService.getTodosComprobantes(f).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => {
+        this.receiptsLoading.set(false);
         if (res.success && res.data) {
           this.receipts.set(res.data);
+        } else {
+          this.receiptsError.set(true);
         }
         this.cdr.markForCheck();
+      },
+      error: () => {
+        this.receiptsLoading.set(false);
+        this.receiptsError.set(true);
       }
     });
   }

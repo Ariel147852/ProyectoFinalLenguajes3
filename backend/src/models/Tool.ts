@@ -1,13 +1,6 @@
 import { Schema, model, Document, Types } from 'mongoose';
 
-export type ToolCategory =
-  | 'electricas'
-  | 'manuales'
-  | 'jardineria'
-  | 'fontaneria'
-  | 'pintura'
-  | 'construccion'
-  | 'otros';
+export type ToolCategory = string;
 
 export type ToolCondition = 'excelente' | 'bueno' | 'regular';
 
@@ -26,12 +19,19 @@ export interface ITool extends Document {
   direccionZona: string;
   activa: boolean;
   maxDiasPrestamo: number;
+  moderatedAt?: Date;
+  reservationLock?: { token: string; expiresAt: Date };
   createdAt: Date;
   updatedAt: Date;
 }
 
 const ToolSchema = new Schema<ITool>(
   {
+    moderatedAt: { type: Date, select: false },
+    reservationLock: {
+      type: new Schema({ token: String, expiresAt: Date }, { _id: false }),
+      select: false
+    },
     propietarioId: {
       type: Schema.Types.ObjectId,
       ref: 'User',
@@ -47,14 +47,7 @@ const ToolSchema = new Schema<ITool>(
       required: [true, 'La descripción es obligatoria'],
       trim: true
     },
-    categoria: {
-      type: String,
-      enum: {
-        values: ['electricas', 'manuales', 'jardineria', 'fontaneria', 'pintura', 'construccion', 'otros'],
-        message: '{VALUE} no es una categoría válida'
-      },
-      required: [true, 'La categoría es obligatoria']
-    },
+    categoria: { type: String, required: true, match: /^[a-z0-9-]{2,40}$/ },
     estadoFisico: {
       type: String,
       enum: ['excelente', 'bueno', 'regular'],
