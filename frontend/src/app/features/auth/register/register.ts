@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
@@ -23,15 +23,6 @@ export class RegisterComponent {
   cedulaValida: boolean | null = null;
   cedulaMensaje = '';
 
-  // Verificación por Código de Correo
-  codigoVerificacion = '';
-  codigoEnviado = false;
-  codigoVerificado = false;
-  isSendingCode = false;
-  isVerifyingCode = false;
-  simulatedCode = '';
-  codeFeedback = '';
-
   cedulaFrontalUrl = '';
   cedulaPosteriorUrl = '';
   frontalFileName = '';
@@ -40,20 +31,18 @@ export class RegisterComponent {
   errorMessage = '';
   isLoading = false;
   passwordVisible = false;
+  private readonly cdr = inject(ChangeDetectorRef);
 
   constructor(
     private authService: AuthService,
     private router: Router
   ) {}
 
-  // Bloquear tipeo de caracteres no numéricos en inputs exclusivos de números
   onlyNumbers(event: KeyboardEvent): boolean {
     const charCode = event.which ? event.which : event.keyCode;
-    // Permitir teclas especiales (backspace=8, tab=9, enter=13)
     if (charCode <= 31) {
       return true;
     }
-    // Solo permitir caracteres entre '0' y '9' (códigos ASCII 48 a 57)
     if (charCode < 48 || charCode > 57) {
       event.preventDefault();
       return false;
@@ -62,12 +51,10 @@ export class RegisterComponent {
   }
 
   onNombreInput(): void {
-    // Solo permitir letras y espacios en el nombre
     this.nombre = this.nombre.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]/g, '');
   }
 
   onCedulaInput(): void {
-    // Sanitizar a únicamente dígitos numéricos y máximo 10
     this.cedula = this.cedula.replace(/\D/g, '').slice(0, 10);
     const clean = this.cedula.trim();
 
@@ -77,21 +64,18 @@ export class RegisterComponent {
       return;
     }
 
-    // Mientras el usuario está escribiendo y no ha completado los 10 dígitos, no marcar como inválida (rojo)
     if (clean.length < 10) {
       this.cedulaValida = null;
       this.cedulaMensaje = `Ingresando cédula: ${clean.length} de 10 dígitos`;
       return;
     }
 
-    // Al completar los 10 dígitos, validar con algoritmo Módulo 10
     const res = validarCedulaEcuatoriana(clean);
     this.cedulaValida = res.valida;
     this.cedulaMensaje = res.valida ? 'Cédula ecuatoriana válida' : (res.mensaje || 'Cédula no válida');
   }
 
   onTelefonoInput(): void {
-    // Sanitizar a únicamente números y máximo 10 dígitos
     this.telefono = this.telefono.replace(/\D/g, '').slice(0, 10);
   }
 
@@ -115,6 +99,7 @@ export class RegisterComponent {
     const reader = new FileReader();
     reader.onload = () => {
       const dataUrl = reader.result as string;
+      this.cdr.markForCheck();
       const img = new Image();
       img.onload = () => {
         const maxDim = 1000;
@@ -138,6 +123,7 @@ export class RegisterComponent {
           this.posteriorFileName = file.name;
         }
         this.errorMessage = '';
+        this.cdr.markForCheck();
       };
       img.onerror = () => {
         if (lado === 'frontal') {
@@ -148,19 +134,11 @@ export class RegisterComponent {
           this.posteriorFileName = file.name;
         }
         this.errorMessage = '';
+        this.cdr.markForCheck();
       };
       img.src = dataUrl;
     };
     reader.readAsDataURL(file);
-  }
-
-  onEmailInput(): void {
-    if (this.codigoEnviado && !this.codigoVerificado) {
-      this.codigoEnviado = false;
-      this.codigoVerificacion = '';
-      this.simulatedCode = '';
-      this.codeFeedback = '';
-    }
   }
 
   removeFile(lado: 'frontal' | 'posterior'): void {
@@ -173,103 +151,33 @@ export class RegisterComponent {
     }
   }
 
-  onSendVerificationCode(): void {
-    const cleanEmail = this.email.trim().toLowerCase();
-    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail)) {
-      this.errorMessage = 'Por favor ingresa un correo electrónico válido para enviarte el código de verificación';
-      return;
-    }
-
-    this.isSendingCode = true;
-    this.errorMessage = '';
-    this.codeFeedback = '';
-
-    this.authService.sendVerificationCode(cleanEmail).subscribe({
-      next: (res) => {
-        this.isSendingCode = false;
-        this.codigoEnviado = true;
-        this.codeFeedback = `Código enviado a ${cleanEmail}. Revisa tu bandeja de entrada.`;
-        if (res.data?.devCode) {
-          this.simulatedCode = res.data.devCode;
-        }
-      },
-      error: (err) => {
-        this.isSendingCode = false;
-        this.errorMessage = err.error?.message || 'Error al enviar el código de verificación';
-      }
-    });
-  }
-
-  useSimulatedCode(): void {
-    if (this.simulatedCode) {
-      this.codigoVerificacion = this.simulatedCode;
-      this.onVerifyCode();
-    }
-  }
-
-  onVerifyCode(): void {
-    const cleanEmail = this.email.trim().toLowerCase();
-    const cleanCode = this.codigoVerificacion.trim();
-
-    if (!cleanCode || cleanCode.length !== 6) {
-      this.errorMessage = 'El código de verificación debe tener exactamente 6 dígitos numéricos';
-      return;
-    }
-
-    this.isVerifyingCode = true;
-    this.errorMessage = '';
-
-    this.authService.verifyCode(cleanEmail, cleanCode).subscribe({
-      next: (res) => {
-        this.isVerifyingCode = false;
-        this.codigoVerificado = true;
-        this.codeFeedback = 'Correo electrónico verificado exitosamente con código';
-      },
-      error: (err) => {
-        this.isVerifyingCode = false;
-        this.errorMessage = err.error?.message || 'Código de verificación incorrecto o expirado';
-      }
-    });
-  }
-
   onSubmit(): void {
     if (!this.nombre.trim() || !this.email.trim() || !this.password || !this.telefono.trim() || !this.cedula.trim()) {
       this.errorMessage = 'Por favor completa todos los datos obligatorios';
       return;
     }
 
-    // Validación de Nombre
     if (this.nombre.trim().length < 3) {
       this.errorMessage = 'El nombre completo debe tener al menos 3 caracteres y solo contener letras';
       return;
     }
 
-    // Validación de Email
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(this.email.trim())) {
       this.errorMessage = 'Por favor ingresa un correo electrónico válido';
       return;
     }
 
-    // Regla de Negocio: Correo debe estar verificado con el código
-    if (!this.codigoVerificado) {
-      this.errorMessage = 'Debes verificar tu correo electrónico ingresando el código de 6 dígitos antes de crear tu cuenta';
-      return;
-    }
-
-    // Validación de Contraseña
     if (this.password.length < 6) {
       this.errorMessage = 'La contraseña debe tener al menos 6 caracteres';
       return;
     }
 
-    // Validación estricta de Cédula (10 números, Módulo 10)
     this.onCedulaInput();
     if (!this.cedulaValida) {
       this.errorMessage = this.cedulaMensaje || 'La cédula de identidad no es válida según el registro civil ecuatoriano';
       return;
     }
 
-    // Validación de Teléfono (exactamente 10 números, sin letras)
     this.onTelefonoInput();
     if (this.telefono.length !== 10) {
       this.errorMessage = `El teléfono celular debe contener exactamente 10 dígitos numéricos (se ingresaron ${this.telefono.length})`;
@@ -281,31 +189,32 @@ export class RegisterComponent {
       return;
     }
 
+    if (this.isLoading) return;
     this.isLoading = true;
     this.errorMessage = '';
 
-    this.authService
-      .register({
-        nombre: this.nombre.trim(),
-        email: this.email.trim().toLowerCase(),
-        password: this.password,
-        telefono: this.telefono.trim(),
-        direccionZona: this.direccionZona.trim() || 'Comunidad Central',
-        cedula: this.cedula.trim(),
-        cedulaFrontalUrl: this.cedulaFrontalUrl,
-        cedulaPosteriorUrl: this.cedulaPosteriorUrl
-      })
-      .subscribe({
-        next: (res) => {
-          this.isLoading = false;
-          if (res.success) {
-            this.router.navigate(['/']);
-          }
-        },
-        error: (err) => {
-          this.isLoading = false;
-          this.errorMessage = err.error?.message || 'Error al registrar la cuenta';
-        }
-      });
+    this.authService.register({
+      nombre: this.nombre.trim(),
+      email: this.email.trim().toLowerCase(),
+      password: this.password,
+      telefono: this.telefono.trim(),
+      direccionZona: this.direccionZona.trim() || 'Comunidad Central',
+      cedula: this.cedula.trim(),
+      cedulaFrontalUrl: this.cedulaFrontalUrl,
+      cedulaPosteriorUrl: this.cedulaPosteriorUrl
+    }).subscribe({
+      next: (res) => {
+        this.isLoading = false;
+        this.cdr.markForCheck();
+        if (res.success) this.router.navigate(['/']);
+      },
+      error: (err) => {
+        this.isLoading = false;
+        this.errorMessage = err.error?.message || (err.name === 'TimeoutError'
+          ? 'El registro está tardando demasiado. Comprueba tu conexión e inténtalo de nuevo.'
+          : 'Error al registrar la cuenta');
+        this.cdr.markForCheck();
+      }
+    });
   }
 }
