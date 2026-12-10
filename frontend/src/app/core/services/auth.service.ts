@@ -18,18 +18,34 @@ export class AuthService {
 
   constructor(private http: HttpClient) {}
 
-  sendVerificationCode(email: string): Observable<ApiResponse<{ email: string; expiresInMinutes: number; devCode?: string }>> {
-    return this.http.post<ApiResponse<{ email: string; expiresInMinutes: number; devCode?: string }>>(
+  sendVerificationCode(email: string, requestToken: string): Observable<ApiResponse<{ email: string; expiresInMinutes: number; resendAfterSeconds: number }>> {
+    return this.http.post<ApiResponse<{ email: string; expiresInMinutes: number; resendAfterSeconds: number }>>(
       `${this.API_URL}/send-verification-code`,
-      { email }
-    );
+      { email, requestToken }
+    ).pipe(timeout({ first: 8000 }));
   }
 
-  verifyCode(email: string, code: string): Observable<ApiResponse<{ email: string; verified: boolean }>> {
-    return this.http.post<ApiResponse<{ email: string; verified: boolean }>>(
+  verificationDeliveryStatus(email: string, requestToken: string): Observable<ApiResponse<{
+    email: string;
+    status: 'pending' | 'sent' | 'failed';
+    expiresAt: string;
+    resendAfterSeconds: number;
+    message?: string;
+  }>> {
+    return this.http.post<ApiResponse<{
+      email: string;
+      status: 'pending' | 'sent' | 'failed';
+      expiresAt: string;
+      resendAfterSeconds: number;
+      message?: string;
+    }>>(`${this.API_URL}/verification-status`, { email, requestToken }).pipe(timeout({ first: 6000 }));
+  }
+
+  verifyCode(email: string, code: string): Observable<ApiResponse<{ email: string; verified: boolean; verificationToken: string }>> {
+    return this.http.post<ApiResponse<{ email: string; verified: boolean; verificationToken: string }>>(
       `${this.API_URL}/verify-code`,
       { email, code }
-    );
+    ).pipe(timeout({ first: 8000 }));
   }
 
   register(payload: {
@@ -41,8 +57,10 @@ export class AuthService {
     cedula: string;
     cedulaFrontalUrl: string;
     cedulaPosteriorUrl: string;
+    verificationToken?: string;
   }): Observable<ApiResponse<AuthResponse>> {
     return this.http.post<ApiResponse<AuthResponse>>(`${this.API_URL}/register`, payload).pipe(
+      timeout({ first: 30000 }),
       tap(res => {
         if (res.success && res.data) {
           this.setSession(res.data.token, res.data.user);
