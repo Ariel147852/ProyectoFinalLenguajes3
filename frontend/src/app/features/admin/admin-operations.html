@@ -47,23 +47,151 @@
         <div class="charts">
           @for (chart of charts(); track chart.name) {
             <section class="card chart">
-              <h3>{{ chart.name }}</h3>
-              @for (item of chart.values; track item._id) {
-                <div class="bar">
-                  <span>{{
-                    chart.date
-                      ? (item._id | date: 'dd/MM/yyyy' : 'UTC')
-                      : $any(item).label || item._id
-                  }}</span>
-                  <meter
-                    [value]="item.count"
-                    [max]="chart.max"
-                    [attr.aria-label]="chart.name"
-                  ></meter>
-                  <span>{{ item.count }}</span>
+              <div class="chart-head">
+                <h3>{{ chart.name }}</h3>
+                @if (activeChartItem(); as active) {
+                  @if (active.chart === chart.name) {
+                    <span class="chart-pill">{{ active.label }}: <strong>{{ active.count }}</strong> ({{ active.percent }}%)</span>
+                  }
+                }
+              </div>
+
+              @if (!chart.values.length) {
+                <p class="text-muted">Sin actividad para este rango.</p>
+              } @else if (chart.type === 'columns') {
+                <div class="col-chart" role="list">
+                  @for (item of chart.values; track item._id) {
+                    @let lbl = (item._id | date: 'dd/MM' : 'UTC') || item._id;
+                    <button type="button" class="col-item"
+                      [class.is-active]="isItemActive(chart.name, lbl)"
+                      (mouseenter)="selectChartItem(chart.name, lbl, item.count, chart.total)"
+                      (click)="selectChartItem(chart.name, lbl, item.count, chart.total)">
+                      <span class="col-val">{{ item.count }}</span>
+                      <span class="col-track">
+                        <span class="col-fill" [style.height.%]="(item.count / chart.max) * 100"></span>
+                      </span>
+                      <span class="col-lbl">{{ lbl }}</span>
+                    </button>
+                  }
                 </div>
-              } @empty {
-                <p>Sin actividad para este rango.</p>
+              } @else if (chart.type === 'line') {
+                <div class="line-chart-wrap">
+                  <svg viewBox="0 0 320 132" class="line-svg" role="img" [attr.aria-label]="chart.name">
+                    <defs>
+                      <linearGradient id="userAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#10b981" stop-opacity="0.32" />
+                        <stop offset="100%" stop-color="#10b981" stop-opacity="0.02" />
+                      </linearGradient>
+                    </defs>
+                    <path [attr.d]="areaPath(chart.values, chart.max)" fill="url(#userAreaGrad)" />
+                    <path [attr.d]="linePath(chart.values, chart.max)" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                    @for (pt of linePoints(chart.values, chart.max); track pt.label) {
+                      <g class="line-pt"
+                        (mouseenter)="selectChartItem(chart.name, pt.label, pt.count, chart.total)"
+                        (click)="selectChartItem(chart.name, pt.label, pt.count, chart.total)">
+                        <circle [attr.cx]="pt.x" [attr.cy]="pt.y" [attr.r]="isItemActive(chart.name, pt.label) ? 6.5 : 4.5" fill="#10b981" stroke="#fff" stroke-width="2" />
+                        <text [attr.x]="pt.x" y="128" text-anchor="middle" font-size="9" fill="#64748b">{{ pt.label.slice(0, 5) }}</text>
+                      </g>
+                    }
+                  </svg>
+                </div>
+              } @else if (chart.type === 'bars') {
+                <div class="hbar-list">
+                  @for (item of chart.values; track item._id) {
+                    @let lbl = (item._id | date: 'dd/MM/yyyy' : 'UTC') || item._id;
+                    @let pct = chart.total ? Math.round((item.count / chart.total) * 100) : 0;
+                    <button type="button" class="hbar-row"
+                      [class.is-active]="isItemActive(chart.name, lbl)"
+                      (mouseenter)="selectChartItem(chart.name, lbl, item.count, chart.total)"
+                      (click)="selectChartItem(chart.name, lbl, item.count, chart.total)">
+                      <span class="hbar-lbl">{{ lbl }}</span>
+                      <span class="hbar-track">
+                        <span class="hbar-fill" [style.width.%]="(item.count / chart.max) * 100"></span>
+                      </span>
+                      <span class="hbar-val">{{ item.count }} <small>({{ pct }}%)</small></span>
+                    </button>
+                  }
+                </div>
+              } @else if (chart.type === 'ranking') {
+                <div class="rank-list">
+                  @for (item of chart.values; track item._id; let idx = $index) {
+                    @let lbl = $any(item).label || item._id;
+                    <button type="button" class="rank-row"
+                      [class.is-active]="isItemActive(chart.name, lbl)"
+                      (mouseenter)="selectChartItem(chart.name, lbl, item.count, chart.total)"
+                      (click)="selectChartItem(chart.name, lbl, item.count, chart.total)">
+                      <span class="rank-pos" [class.top1]="idx === 0" [class.top2]="idx === 1" [class.top3]="idx === 2">#{{ idx + 1 }}</span>
+                      <span class="rank-body">
+                        <span class="rank-title">{{ lbl }}</span>
+                        <span class="rank-track">
+                          <span class="rank-fill" [style.width.%]="(item.count / chart.max) * 100"></span>
+                        </span>
+                      </span>
+                      <span class="rank-val">{{ item.count }}</span>
+                    </button>
+                  }
+                </div>
+              } @else if (chart.type === 'donut') {
+                @let segs = donutSegments(chart.values, chart.total);
+                <div class="donut-wrap">
+                  <svg viewBox="0 0 110 110" class="donut-svg" role="img" [attr.aria-label]="chart.name">
+                    <circle cx="55" cy="55" r="42" fill="none" stroke="#f1f5f9" stroke-width="14" />
+                    @for (seg of segs; track seg.label) {
+                      <circle cx="55" cy="55" r="42" fill="none"
+                        [attr.stroke]="seg.color"
+                        [attr.stroke-width]="isItemActive(chart.name, seg.label) ? 17 : 14"
+                        [attr.stroke-dasharray]="seg.dash"
+                        [attr.stroke-dashoffset]="seg.offset"
+                        transform="rotate(-90 55 55)"
+                        class="donut-seg"
+                        (mouseenter)="selectChartItem(chart.name, seg.label, seg.count, chart.total)"
+                        (click)="selectChartItem(chart.name, seg.label, seg.count, chart.total)" />
+                    }
+                    <text x="55" y="52" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">{{ chart.total }}</text>
+                    <text x="55" y="65" text-anchor="middle" font-size="8.5" fill="#64748b">Total</text>
+                  </svg>
+                  <div class="donut-legend">
+                    @for (seg of segs; track seg.label) {
+                      <button type="button" class="legend-item"
+                        [class.is-active]="isItemActive(chart.name, seg.label)"
+                        (mouseenter)="selectChartItem(chart.name, seg.label, seg.count, chart.total)"
+                        (click)="selectChartItem(chart.name, seg.label, seg.count, chart.total)">
+                        <span class="legend-dot" [style.background]="seg.color"></span>
+                        <span class="legend-lbl">{{ seg.label }}</span>
+                        <strong>{{ seg.count }} ({{ seg.percent }}%)</strong>
+                      </button>
+                    }
+                  </div>
+                </div>
+              } @else if (chart.type === 'states') {
+                <div class="states-wrap">
+                  <div class="stacked-bar">
+                    @for (item of chart.values; track item._id) {
+                      @let pct = chart.total ? (item.count / chart.total) * 100 : 0;
+                      <button type="button" class="stacked-seg"
+                        [style.width.%]="pct"
+                        [style.background]="stateColor(item._id)"
+                        [title]="item._id + ': ' + item.count"
+                        (mouseenter)="selectChartItem(chart.name, item._id, item.count, chart.total)"
+                        (click)="selectChartItem(chart.name, item._id, item.count, chart.total)">
+                      </button>
+                    }
+                  </div>
+                  <div class="state-chips">
+                    @for (item of chart.values; track item._id) {
+                      @let pct = chart.total ? Math.round((item.count / chart.total) * 100) : 0;
+                      <button type="button" class="state-chip"
+                        [class.is-active]="isItemActive(chart.name, item._id)"
+                        (mouseenter)="selectChartItem(chart.name, item._id, item.count, chart.total)"
+                        (click)="selectChartItem(chart.name, item._id, item.count, chart.total)">
+                        <span class="state-dot" [style.background]="stateColor(item._id)"></span>
+                        <span class="state-name">{{ item._id }}</span>
+                        <strong>{{ item.count }}</strong>
+                        <small>{{ pct }}%</small>
+                      </button>
+                    }
+                  </div>
+                </div>
               }
             </section>
           }
