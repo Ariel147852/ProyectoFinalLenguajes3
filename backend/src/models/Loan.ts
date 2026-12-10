@@ -31,6 +31,7 @@ export interface ILoan extends Document {
   fechaPagoValidado?: Date;
   fechaEntregaReal?: Date;
   fechaDevolucionReal?: Date;
+  devolucionSolicitadaAt?: Date;
   notasSolicitante?: string;
   notasPropietario?: string;
   timeline: { state: LoanStatus; at: Date; actorId?: Types.ObjectId }[];
@@ -116,6 +117,9 @@ const LoanSchema = new Schema<ILoan>(
       type: Date
     },
     fechaDevolucionReal: {
+      type: Date
+    },
+    devolucionSolicitadaAt: {
       type: Date
     },
     notasSolicitante: {

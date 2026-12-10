@@ -7,14 +7,14 @@ import {
   updateProfile,
   getDatosFinancieros,
   updateDatosFinancieros,
-  sendVerificationCode,
-  verifyCode
 } from '../controllers/authController';
+import { getVerificationDeliveryStatus, sendVerificationCode, verifyCode } from '../controllers/verificationController';
 import { authenticateJWT } from '../middlewares/authMiddleware';
 
 const router = Router();
 
 router.post('/send-verification-code', sendVerificationCode);
+router.post('/verification-status', getVerificationDeliveryStatus);
 router.post('/verify-code', verifyCode);
 router.post('/register', register);
 router.post('/login', login);

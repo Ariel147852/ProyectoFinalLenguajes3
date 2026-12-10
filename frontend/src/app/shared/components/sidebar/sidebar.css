@@ -1,5 +1,5 @@
 :host {
-  --sidebar-surface: #0b1120;
+  --sidebar-surface: #10243d;
   --sidebar-text: var(--border-color);
   --sidebar-line: var(--secondary-hover);
 }
@@ -127,11 +127,12 @@ svg {
 .nav-link + .nav-link { margin-top: 0.125rem; }
 .link-label { min-width: 0; }
 .nav-link.active {
-  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
-  color: #92400e;
-  box-shadow: 0 4px 10px rgba(245, 158, 11, 0.18);
+  background: #25466e;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 3px 0 0 #f4a51c;
 }
-.nav-link.primary-link:not(.active) { color: var(--warning-border); }
+.nav-link.primary-link:not(.active) { color: #f8c35b; }
 .nav-link:focus-visible, .icon-button:focus-visible, .brand:focus-visible {
   outline: 2px solid var(--warning-border);
   outline-offset: -2px;

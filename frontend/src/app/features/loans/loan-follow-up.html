@@ -41,35 +41,41 @@
     <section>
       <h3>{{ step === 'deliver' ? '1. Entrega de la herramienta' : '2. Devolución de la herramienta' }}</h3>
 
-      @if (step === 'return' && !owner() && !showReturnForm()) {
-        <p>La herramienta está actualmente en tu poder. Cuando vayas a devolverla al propietario, pulsa el botón para confirmar la devolución:</p>
-        <button type="button" class="btn btn-primary" (click)="showReturnForm.set(true)">
-          Confirmar devolución (Escanear QR / Código)
-        </button>
-      } @else {
-        <label>Agregar evidencia de {{ step === 'deliver' ? 'entrega' : 'devolución' }}
-          <input type="file" accept="image/jpeg,image/png,image/webp" [disabled]="busy()"
-            (change)="upload($event, step)" />
-        </label>
+      <label>Agregar evidencia de {{ step === 'deliver' ? 'entrega' : 'devolución' }} (opcional)
+        <input type="file" accept="image/jpeg,image/png,image/webp" [disabled]="busy()"
+          (change)="upload($event, step)" />
+      </label>
+
+      @if (step === 'deliver') {
         @if (owner()) {
-          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="generate(step)">
-            {{ step === 'deliver' ? 'Generar código QR de entrega' : 'Generar código QR de devolución' }}
+          <p>Cuando entregues la herramienta al solicitante, confírmalo aquí para iniciar el préstamo:</p>
+          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="deliver()">
+            Entregar herramienta
           </button>
-          @if (qr(); as token) {
-            @if (token.url) { <img class="qr" [src]="token.url" alt="QR de confirmación" /> }
-            <p>Código manual: <strong>{{ token.code }}</strong> · Vence a las {{ token.expiresAt | date:'HH:mm' }}</p>
+        } @else {
+          <p>Tu reserva está aprobada. El propietario marcará la entrega cuando te dé la herramienta.</p>
+        }
+      } @else {
+        @if (!owner()) {
+          @if (!loan().devolucionSolicitadaAt) {
+            <p>La herramienta está actualmente en tu poder. Cuando la devuelvas al propietario, pulsa el botón:</p>
+            <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="requestReturn()">
+              Devolver herramienta
+            </button>
+          } @else {
+            <div class="alert alert-success" role="status">
+              ✓ Ya marcaste la devolución ({{ loan().devolucionSolicitadaAt | date:'dd/MM/yyyy HH:mm' }}). Esperando que el propietario confirme que recibió la herramienta.
+            </div>
           }
         } @else {
-          <video #camera muted playsinline aria-label="Lector QR" [style.display]="scanning() ? 'block' : 'none'"></video>
-          @if (scanning()) {
-            <button type="button" class="btn btn-outline" (click)="stopCamera()">Cerrar cámara</button>
+          @if (loan().devolucionSolicitadaAt) {
+            <p>El solicitante indicó que devolvió la herramienta. Confirma cuando ya la tengas de vuelta:</p>
+            <button type="button" class="btn btn-success" [disabled]="busy()" (click)="receiveReturn()">
+              Recibir herramienta
+            </button>
           } @else {
-            <button type="button" class="btn btn-outline" (click)="startCamera(step)">Escanear QR</button>
+            <p>La herramienta está en curso con el solicitante. Cuando el solicitante pulse <strong>Devolver herramienta</strong>, podrás confirmar aquí que la recibiste.</p>
           }
-          <form (ngSubmit)="confirm(step)">
-            <label>Código manual <input name="code" [(ngModel)]="manual" maxlength="12" autocomplete="off" required /></label>
-            <button type="submit" class="btn btn-primary" [disabled]="busy() || !manual.trim()">Confirmar {{ step === 'deliver' ? 'entrega' : 'devolución' }}</button>
-          </form>
         }
       }
     </section>

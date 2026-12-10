@@ -836,3 +836,19 @@
   .payment-type-toggle { grid-template-columns: minmax(0, 1fr); }
   .receipts-table { min-width: 40rem; }
 }
+
+/* Subscription screen separates account status, plan selection and payment history. */
+.subscription-page-container { max-width: 1160px; margin-inline: auto; padding: clamp(1rem,3vw,2.25rem); }
+.profile-section-heading { padding: 1.15rem 1.35rem; border-left: 4px solid var(--primary); border-radius: .8rem; background: linear-gradient(115deg,#eef3f9,#fff 75%); }
+.profile-section-heading h2 { color: var(--primary); }
+.status-summary-card { border-color: #dbe5ef; border-radius: 1rem; box-shadow: var(--shadow-sm); }
+.plan-card { border-color: #e0e7ef; border-radius: 1rem; box-shadow: var(--shadow-sm); }
+.featured-plan { border: 2px solid var(--primary); box-shadow: 0 14px 32px rgba(23,59,104,.12); }
+.plan-badge { background: var(--primary); }
+.plan-name { color: var(--primary); }
+.plan-price { font-variant-numeric: tabular-nums; }
+.plan-features li { align-items: flex-start; }
+.payment-action-section { gap: 1.1rem; }
+.receipts-table-wrapper, .table-responsive { max-width: 100%; overflow-x: auto; }
+@media (max-width: 768px) { .subscription-page-container { padding-inline: 1rem; } }
+@media (max-width: 390px) { .subscription-page-container { padding-inline: .7rem; } .plan-card { padding: 1rem; } }

@@ -132,7 +132,14 @@
                   </td>
                   <td>
                     <button type="button" class="btn btn-sm btn-outline" (click)="openConversation(loan._id)">Enviar mensaje</button>
-                    <button type="button" class="btn btn-sm btn-outline" (click)="selectedId.set(loan._id)">Seguimiento</button>
+                    @if (loan.estado === 'en_curso' && !loan.devolucionSolicitadaAt) {
+                      <button type="button" class="btn btn-sm btn-primary" (click)="selectedId.set(loan._id)">Devolver herramienta</button>
+                    } @else {
+                      <button type="button" class="btn btn-sm btn-outline" (click)="selectedId.set(loan._id)">Seguimiento</button>
+                    }
+                    @if (loan.estado === 'en_curso' && loan.devolucionSolicitadaAt) {
+                      <span class="badge badge-warning">Esperando recepción del dueño</span>
+                    }
                     @if (loan.estado === 'pendiente' && loan.estadoPago === 'pendiente_pago' && !time.expired) {
                       <button
                         type="button"
@@ -222,11 +229,11 @@
                     <button type="button" class="btn btn-sm btn-outline" (click)="openConversation(loan._id)">Enviar mensaje</button>
                     @if (loan.estado === 'aprobado') {
                       <button type="button" (click)="selectedId.set(loan._id)" class="btn btn-sm btn-primary">
-                         Entregar (QR / Código)
+                        Entregar herramienta
                       </button>
-                    } @else if (loan.estado === 'en_curso') {
+                    } @else if (loan.estado === 'en_curso' && loan.devolucionSolicitadaAt) {
                       <button type="button" (click)="selectedId.set(loan._id)" class="btn btn-sm btn-success">
-                         Recibir Devolución (QR)
+                        Recibir herramienta
                       </button>
                     } @else {
                       <button type="button" class="btn btn-sm btn-outline" (click)="selectedId.set(loan._id)">Seguimiento</button>

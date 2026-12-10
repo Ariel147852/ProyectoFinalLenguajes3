@@ -30,12 +30,19 @@ interface Progress {
     section { margin-block:1.15rem; padding: 1rem 1.15rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: .85rem; }
     .tool-photo { width:6rem; aspect-ratio:1; object-fit:cover; border-radius:.75rem; border: 1px solid #e2e8f0; margin-bottom: .75rem; box-shadow: var(--shadow-xs); }
     .timeline { border-left:3px solid var(--primary); padding-left:1.5rem; }
+    .timeline li { position:relative; padding:.2rem 0 .55rem .25rem; }
+    .timeline li::marker { color:var(--primary); }
     .timeline li { margin:.45rem 0; font-size: .92rem; color: #334155; }
     .evidence { display:flex; flex-wrap:wrap; gap:.6rem; }
     video, .photo { display:block; max-width:min(100%,24rem); max-height:25rem; border-radius: .75rem; margin-top: .75rem; box-shadow: var(--shadow-sm); }
     .qr { width:13rem; height:13rem; display:block; padding: .65rem; background: white; border: 1px solid #e2e8f0; border-radius: .85rem; margin: .85rem 0; box-shadow: var(--shadow-sm); }
     form { display:grid; gap:.75rem; max-width:30rem; margin:.75rem 0; }
     label { display:grid; gap:.35rem; font-size: .88rem; font-weight: 600; color: #334155; }
+    article { border-color:#dfe7f0; border-radius:1.1rem; box-shadow:0 24px 58px -24px rgba(16,36,61,.3); }
+    article > header { background:linear-gradient(110deg,#f2f6fa,#fff); border-radius:.75rem .75rem 0 0; }
+    section { background:#f7f9fc; border-color:#e3eaf2; }
+    .actions .btn { min-height:2.65rem; }
+    @media(max-width:600px) { article { padding:1rem; } section { padding:.85rem; } .actions { align-items:stretch; } .actions .btn { flex:1 1 100%; } }
   `]
 })
 export class LoanFollowUpComponent {
@@ -196,6 +203,24 @@ export class LoanFollowUpComponent {
           ? '✓ ¡Entrega confirmada! La herramienta ya figura en tu poder.'
           : '✓ ¡Devolución confirmada! El préstamo ha finalizado correctamente.'
       );
+    });
+  }
+
+  protected deliver(): void {
+    this.send('/deliver', {}, () => {
+      this.successMessage.set('✓ ¡Entrega registrada! El préstamo está ahora en curso.');
+    });
+  }
+
+  protected requestReturn(): void {
+    this.send('/return-request', {}, () => {
+      this.successMessage.set('✓ Devolución marcada. Esperando que el propietario confirme la recepción.');
+    });
+  }
+
+  protected receiveReturn(): void {
+    this.send('/return-receive', {}, () => {
+      this.successMessage.set('✓ ¡Devolución recibida! El préstamo ha finalizado correctamente.');
     });
   }
 

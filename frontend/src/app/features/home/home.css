@@ -389,3 +389,39 @@
 
   .categories-grid, .steps-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Home: a branded welcome panel with clear paths into the community. */
+.hero-section {
+  text-align: left;
+  padding: clamp(2.25rem, 6vw, 5.5rem) clamp(1.25rem, 6vw, 5rem);
+  background: radial-gradient(ellipse at 88% 12%, rgba(244,165,28,.2), transparent 29rem), linear-gradient(120deg,#10243d 0%,#173b68 66%,#224d7b 100%);
+  border-color: rgba(255,255,255,.12);
+  box-shadow: 0 24px 56px -26px rgba(16,36,61,.55);
+}
+.hero-section::before { top: auto; right: -6rem; bottom: -10rem; width: 25rem; height: 25rem; background: radial-gradient(circle,rgba(255,255,255,.1),transparent 70%); }
+.hero-content { position: relative; z-index: 1; max-width: 58rem; }
+.hero-badge-wrap { justify-content: flex-start; }
+.hero-title { margin-inline: 0; max-width: 58rem; color: white; font-size: clamp(2.5rem,5.4vw,4.25rem); }
+.title-highlight { background: linear-gradient(90deg,#ffd278,#f4a51c); -webkit-background-clip: text; }
+.hero-description { margin-inline: 0; max-width: 43rem; color: #d9e4f0; }
+.hero-actions { justify-content: flex-start; }
+.hero-actions .btn-secondary { color: white; background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.28); }
+.hero-actions .btn-secondary:hover { background: rgba(255,255,255,.15); }
+.metrics-bar { position: relative; z-index: 2; margin: -1rem 1.5rem 4rem; }
+.metric-number { background: linear-gradient(135deg,#173b68,#25639a); -webkit-background-clip: text; }
+.step-card, .category-card { box-shadow: var(--shadow-sm); border-color: #e5ebf2; }
+.step-card:hover, .category-card:hover { border-color: #b9cbe0; box-shadow: var(--shadow-md); }
+.category-icon-box { background: var(--primary-light); color: var(--primary); }
+.cta-banner { background: linear-gradient(115deg,#10243d,#173b68 74%,#244e7a); }
+@media (max-width: 768px) {
+  .hero-section { text-align: center; }
+  .hero-content { margin-inline: auto; }
+  .hero-badge-wrap, .hero-actions { justify-content: center; }
+  .hero-title, .hero-description { margin-inline: auto; }
+  .metrics-bar { margin: 0 0 3rem; padding: 1.25rem; }
+}
+@media (max-width: 390px) {
+  .home-container { padding-inline: .75rem; }
+  .hero-section { padding-inline: 1rem; }
+  .hero-actions .btn { width: 100%; }
+}

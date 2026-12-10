@@ -29,11 +29,16 @@ import { ChatService } from '../core/services/chat.service';
     </section>
   `,
   styles: [`
-    section { padding-block: 2rem; }
-    li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.5rem; }
-    ul { list-style: none; padding: 0; display: grid; gap: .6rem; margin-block: 1rem; }
-    .item { display: grid; text-align: left; gap: .35rem; width: 100%; padding: .8rem 1rem; border: 1px solid var(--border-color); border-radius: .75rem; background: var(--bg-card); color: var(--text-main); font: inherit; cursor: pointer; }
-    .unread { border-left: .25rem solid var(--primary); background: var(--primary-subtle); }
+    section { padding-block: clamp(1.25rem, 3vw, 2.5rem); }
+    section > h1 { color: var(--primary); }
+    section > p { color: var(--text-muted); }
+    li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.75rem; padding:.4rem; border:1px solid #e7edf4; border-radius:.9rem; background:#fff; }
+    ul { list-style: none; padding: 0; display: grid; gap: .65rem; margin-block: 1.25rem; }
+    .item { display: grid; text-align: left; gap:.4rem; min-width:0; width:100%; min-height:4rem; padding:.85rem 1rem; border:1px solid transparent; border-radius:.7rem; background:#f8fafc; color:var(--text-main); font:inherit; cursor:pointer; transition:background var(--transition-ui),border-color var(--transition-ui); }
+    .item:hover { background:#f1f5f9; border-color:#dbe5ef; }
+    .item small { color:var(--text-muted); font-size:.78rem; }
+    .unread { border-left:.25rem solid var(--primary); background:var(--primary-subtle); }
+    @media (max-width:600px) { li { grid-template-columns:minmax(0,1fr); } li > .btn { justify-self:start; } }
   `]
 })
 export class NotificationsComponent {

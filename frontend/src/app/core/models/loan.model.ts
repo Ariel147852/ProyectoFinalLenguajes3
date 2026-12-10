@@ -32,6 +32,7 @@ export interface Loan {
   fechaPagoValidado?: string;
   fechaEntregaReal?: string;
   fechaDevolucionReal?: string;
+  devolucionSolicitadaAt?: string;
   notasSolicitante?: string;
   notasPropietario?: string;
   timeline?: Array<{ state: LoanStatus; at: string; actorId?: string }>;

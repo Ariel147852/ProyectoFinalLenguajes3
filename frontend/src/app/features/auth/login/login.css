@@ -178,3 +178,17 @@
   cursor: pointer;
 }
 .password-toggle:hover { background: var(--secondary-hover); }
+
+/* Sign-in is a compact, calm entry point with clear field and action hierarchy. */
+.auth-card { border: 1px solid rgba(214,225,238,.88); box-shadow: 0 28px 70px -34px rgba(8,24,43,.42); }
+.auth-header { text-align: left; }
+.auth-header h2 { color: var(--primary); font-size: clamp(1.65rem,4vw,2rem); }
+.auth-header p { max-width: 25rem; }
+.auth-form { gap: .2rem; }
+.auth-form .form-group { gap: .5rem; }
+.auth-form .form-group label { color: #223951; }
+.auth-form input { min-height: 3rem; }
+.auth-form > .btn { margin-top: .4rem; min-height: 3rem; }
+.auth-footer { border-top: 1px solid #e9eef4; padding-top: 1rem; }
+.auth-footer a { color: var(--primary); font-weight: 700; }
+@media (max-width: 390px) { .auth-card { padding: 1.25rem; } }

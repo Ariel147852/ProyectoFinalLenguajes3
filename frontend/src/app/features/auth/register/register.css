@@ -298,3 +298,50 @@
   font-weight: 700;
 }
 
+/* Registration is intentionally wider to support identity verification in one flow. */
+.register-wide-card { max-width: 56rem; border-color: #dfe7f0; box-shadow: 0 26px 64px -34px rgba(8,24,43,.42); }
+.register-wide-card .auth-header { max-width: 46rem; }
+.register-wide-card .auth-header h2 { color: var(--primary); }
+.register-wide-card .auth-form { gap: 1.1rem; }
+.register-wide-card .form-row-2 { align-items: start; }
+.register-wide-card .form-group { padding: 1rem; border: 1px solid #e7edf4; border-radius: .85rem; background: #fbfcfe; }
+.register-wide-card .form-group input { min-height: 2.9rem; }
+.cedula-upload-section { padding: clamp(1rem,2.5vw,1.5rem); border-color: #dbe5ef; background: #f7f9fc; }
+.upload-dropzone { min-height: 9rem; border: 1px dashed #b8c8d9; border-radius: .8rem; background: #fff; }
+.upload-dropzone:hover { border-color: var(--action); background: var(--action-light); }
+.id-preview-box { border-radius: .85rem; }
+.register-wide-card .auth-form > .btn { min-height: 3rem; }
+@media (max-width: 700px) {
+  .register-wide-card .form-row-2 { grid-template-columns: minmax(0,1fr); gap: 0; }
+  .register-wide-card .form-group { padding: .85rem; }
+}
+
+.delivery-pending, .delivery-failed {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin-top: .65rem;
+  padding: .85rem 1rem;
+  border: 1px solid #d8e3ef;
+  border-radius: .75rem;
+  background: #f5f8fc;
+  color: #28435f;
+}
+.delivery-pending p { margin: .15rem 0 0; color: #64748b; font-size: .82rem; }
+.delivery-failed { justify-content: space-between; border-color: #fecaca; background: #fff7f7; color: #991b1b; }
+.verification-spinner { flex: 0 0 1.25rem; width: 1.25rem; height: 1.25rem; border: 2px solid #cbd8e6; border-top-color: var(--primary); border-radius: 50%; animation: verification-spin .75s linear infinite; }
+@keyframes verification-spin { to { transform: rotate(360deg); } }
+.verify-code-box { display: grid; gap: .65rem; margin-top: .75rem; border-style: solid; border-color: #d8e3ef; background: linear-gradient(135deg,#f7f9fc,#fff); }
+.code-box-header { display: grid; gap: .2rem; }
+.code-box-header span, .email-correction-hint { color: #64748b; font-size: .78rem; }
+.code-input { flex: 0 1 10rem; max-width: none; min-width: 0; min-height: 2.85rem; border-color: #c9d6e4; border-radius: .65rem; letter-spacing: .35em; }
+.resend-code { justify-self: start; }
+.cedula-hint[role="status"] { display: block; margin-top: .45rem; }
+@media (max-width: 500px) {
+  .code-input-row { flex-wrap: wrap; }
+  .code-input { flex: 1 1 100%; }
+  .btn-verify-action { width: 100%; }
+  .delivery-failed { align-items: flex-start; flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) { .verification-spinner { animation-duration: 2s; } }
+

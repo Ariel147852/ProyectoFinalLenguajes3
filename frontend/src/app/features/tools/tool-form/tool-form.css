@@ -264,3 +264,31 @@
   padding-top: 1.5rem;
   border-top: 1px solid #f1f5f9;
 }
+
+/* Publish/edit workflow: clearer grouping, upload surface and map context. */
+.form-container { max-width: 1040px; padding-top: clamp(1.25rem,3vw,2.5rem); }
+.form-card { padding: clamp(1.15rem,4vw,2.5rem); border-radius: 1.2rem; }
+.form-card::before { background: linear-gradient(90deg,var(--primary),#315f8f 68%,#f4a51c); }
+.form-header { padding-bottom: 1.5rem; }
+.form-header h2 { color: var(--primary); }
+.tool-editor-form { gap: 1.4rem; }
+.form-row { align-items: flex-start; }
+.tool-editor-form > .form-group, .tool-editor-form > .form-row, .map-picker-section { padding: 1rem; border: 1px solid #e7edf4; border-radius: .9rem; background: #fbfcfe; }
+.tool-editor-form > .form-group { margin: 0; }
+.image-dropzone { background: #f6f9fc; border-color: #bdcddd; }
+.image-dropzone:hover, .image-dropzone.dragging { border-color: var(--action); background: var(--action-light); }
+.picker-label-row { align-items: flex-start; }
+.picker-map-frame { overflow: hidden; border-radius: .8rem; box-shadow: var(--shadow-xs); }
+.form-actions { position: sticky; bottom: .75rem; z-index: 2; padding: .75rem; border: 1px solid #e4eaf1; border-radius: .85rem; background: rgba(255,255,255,.94); box-shadow: var(--shadow-md); backdrop-filter: blur(12px); }
+@media (max-width: 700px) {
+  .form-row { display: grid; grid-template-columns: minmax(0,1fr); gap: 0; }
+  .flex-1, .flex-2 { min-width: 0; }
+  .picker-label-row { flex-direction: column; }
+  .picker-map-frame { height: 15rem; }
+}
+@media (max-width: 390px) {
+  .form-container { padding-inline: .65rem; }
+  .form-card { padding: 1rem; }
+  .form-actions { position: static; flex-direction: column; }
+  .form-actions .btn { width: 100%; }
+}

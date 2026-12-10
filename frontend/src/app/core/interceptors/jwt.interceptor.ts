@@ -9,7 +9,7 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const token = localStorage.getItem('token');
 
-  const publicAuth = /\/auth\/(?:login|register|send-verification-code|verify-code)$/.test(req.url);
+  const publicAuth = /\/auth\/(?:login|register|send-verification-code|verification-status|verify-code)$/.test(req.url);
 
   let request = req;
   if (token && !publicAuth) {

@@ -1,5 +1,6 @@
 import dotenv from 'dotenv';
 import path from 'path';
+import { randomBytes } from 'crypto';
 
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
@@ -14,6 +15,11 @@ export const ENV = {
   SMTP_PORT: Number(process.env.SMTP_PORT || 587),
   SMTP_USER: process.env.SMTP_USER || '',
   SMTP_PASS: process.env.SMTP_PASS || '',
-  SMTP_FROM: process.env.SMTP_FROM || process.env.SMTP_USER || 'no-reply@toollibrary.org'
+  SMTP_FROM: process.env.SMTP_FROM || '',
+  VERIFICATION_CODE_SECRET: process.env.VERIFICATION_CODE_SECRET || (
+    process.env.JWT_SECRET && process.env.JWT_SECRET !== 'fallback_secret_key_change_in_production'
+      ? process.env.JWT_SECRET
+      : randomBytes(32).toString('hex')
+  )
 };
 

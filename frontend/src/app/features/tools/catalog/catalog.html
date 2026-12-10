@@ -2,6 +2,7 @@
   <div class="catalog-header">
     <div class="header-text">
       <h1>{{ favoriteView ? 'Favoritos' : ownView ? 'Mis herramientas' : 'Catálogo de herramientas' }}</h1>
+      <p>{{ favoriteView ? 'Tu selección de herramientas para volver a encontrar fácilmente.' : ownView ? 'Administra las herramientas que compartes con tu comunidad.' : 'Encuentra lo que necesitas y compártelo con alguien de tu barrio.' }}</p>
       @if (ownView) { <a routerLink="/tools/new" class="btn btn-primary">Publicar herramienta</a> }
     </div>
     @if (!favoriteView && !ownView) {

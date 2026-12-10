@@ -13,17 +13,20 @@
   --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Colores Principales (Ámbar Industrial Moderno) */
-  --primary: #d97706;
-  --primary-hover: #b45309;
-  --primary-active: #92400e;
-  --primary-light: #fef3c7;
-  --primary-subtle: #fffbeb;
-  --primary-glow: rgba(217, 119, 6, 0.28);
+  /* Color de marca azul y acento cálido para llamadas a la acción */
+  --primary: #173b68;
+  --primary-hover: #102d50;
+  --primary-active: #0b213c;
+  --primary-light: #eaf1f9;
+  --primary-subtle: #f4f7fb;
+  --primary-glow: rgba(23, 59, 104, 0.16);
+  --action: #d97706;
+  --action-hover: #b45309;
+  --action-light: #fff7e8;
 
   /* Acentos Secundarios (Pizarra Profunda y Elegante) */
-  --secondary: #0f172a;
-  --secondary-hover: #1e293b;
+  --secondary: #10243d;
+  --secondary-hover: #1e3551;
   --secondary-light: #f1f5f9;
 
   /* Sostenibilidad y Éxito (Esmeralda Eco) */
@@ -75,6 +78,14 @@
   --radius-lg: 0.875rem;
   --radius-xl: 1.125rem;
   --radius-pill: 9999px;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --control-height: 2.875rem;
+  --transition-ui: 180ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 /* Reset Global */
@@ -93,10 +104,7 @@ body {
   font-family: var(--font-body);
   color: var(--text-main);
   background-color: var(--bg-page);
-  background-image: 
-    radial-gradient(circle at 15% 10%, rgba(245, 158, 11, 0.035) 0%, transparent 45%),
-    radial-gradient(circle at 85% 85%, rgba(16, 185, 129, 0.035) 0%, transparent 45%);
-  background-attachment: fixed;
+  background-image: radial-gradient(circle at 10% 0%, rgba(23, 59, 104, 0.035), transparent 36%);
   line-height: 1.6;
   letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
@@ -184,12 +192,12 @@ button, input, select, textarea {
 
 /* Primary Button (Ámbar Cálido Gradiente) */
 .btn-primary {
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  background: linear-gradient(135deg, #f3a51c 0%, var(--action) 100%);
   color: white;
-  border-color: #d97706;
+  border-color: var(--action);
 }
 .btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+  background: linear-gradient(135deg, var(--action) 0%, var(--action-hover) 100%);
   box-shadow: var(--shadow-glow);
   transform: translateY(-1.5px);
 }
@@ -296,7 +304,7 @@ button, input, select, textarea {
 .form-control:focus, input:focus, select:focus, textarea:focus {
   border-color: var(--primary);
   background-color: #ffffff;
-  box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.14);
+  box-shadow: 0 0 0 4px var(--primary-glow);
 }
 
 .form-control:hover:not(:focus), input:hover:not(:focus), select:hover:not(:focus), textarea:hover:not(:focus) {
@@ -468,24 +476,18 @@ button, input, select, textarea {
 }
 
 /* ================================================================
-   ANULAR VALIDACION NATIVA DEL NAVEGADOR (input:invalid)
-   Usamos validacion propia de Angular, no la del browser
+   ESTADOS DE VALIDACION ANGULAR
    ================================================================ */
-input:invalid,
-input:invalid:focus,
-select:invalid,
-textarea:invalid {
-  border-color: #cbd5e1 !important;
-  box-shadow: none !important;
-  outline: none !important;
-  background-color: #ffffff !important;
-}
+input.ng-invalid.ng-touched,
+select.ng-invalid.ng-touched,
+textarea.ng-invalid.ng-touched,
+.ng-invalid.ng-touched input,
+.ng-invalid.ng-touched select,
+.ng-invalid.ng-touched textarea { border-color: var(--danger); }
 
-input:required,
-select:required,
-textarea:required {
-  box-shadow: none !important;
-}
+input.ng-invalid.ng-touched:focus,
+select.ng-invalid.ng-touched:focus,
+textarea.ng-invalid.ng-touched:focus { box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12); }
 
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--primary-hover);
@@ -495,6 +497,28 @@ textarea:required {
 .table-responsive {
   min-width: 0;
   overflow-x: auto;
+}
+
+.container {
+  width: min(100% - 3rem, 62rem);
+  margin-inline: auto;
+  padding-block: 2rem;
+}
+
+img, video, canvas, svg { max-width: 100%; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+:where(button, .btn, .nav-link, .tool-card, .stat-card) { transition-duration: var(--transition-ui); }
+:where(button, .btn):focus-visible { outline-color: var(--action); }
+:where(input, select, textarea) { min-width: 0; }
+table { width: 100%; border-collapse: collapse; }
+.table-responsive table { min-width: 38rem; }
+
+@media (max-width: 600px) {
+  html { font-size: 15px; }
+  h1 { font-size: clamp(1.6rem, 7vw, 2.15rem); }
+  h2 { font-size: 1.45rem; }
+  .container { width: min(100% - 1.75rem, 62rem); padding-block: 1.25rem; }
+  .table-responsive { max-width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {

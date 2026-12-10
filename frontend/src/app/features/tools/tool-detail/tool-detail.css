@@ -288,3 +288,22 @@
   padding: 0.85rem;
   font-size: 1rem;
 }
+
+/* Detail view: prioritize the tool and keep reservation controls close by. */
+.detail-container { max-width: 1320px; padding: clamp(1rem,3vw,2.5rem); }
+.detail-layout { align-items: start; gap: clamp(1rem,2.2vw,2rem); }
+.image-box { border-radius: 1.1rem; overflow: hidden; background: #eaf0f6; box-shadow: var(--shadow-md); }
+.image-box img { aspect-ratio: 16 / 10; object-fit: cover; }
+.tool-info-card, .availability-card, .reservation-card { border-color: #e3eaf2; border-radius: 1rem; box-shadow: var(--shadow-sm); }
+.tool-info-card { padding: clamp(1.25rem,2.5vw,2rem); }
+.spec-item { padding: .85rem; border-radius: .75rem; background: #f6f8fb; }
+.reservation-column { position: sticky; top: 1.25rem; }
+.reservation-card { padding: clamp(1rem,2vw,1.5rem); }
+.reservation-card h2 { color: var(--primary); }
+.blocked-list li { padding: .75rem .85rem; border-radius: .65rem; background: #f7f9fc; }
+@media (max-width: 960px) { .reservation-column { position: static; } }
+@media (max-width: 600px) {
+  .detail-container { padding: 1rem .75rem 2rem; }
+  .badge-row { flex-wrap: wrap; }
+  .reservation-form .btn { min-height: 2.75rem; }
+}

@@ -103,6 +103,95 @@ router.post('/confirm/:action', async (req: AuthenticatedRequest, res, next) => 
   } catch (error) { sendError(error, res, next); }
 });
 
+router.post('/deliver', async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const loan: ILoan = res.locals.loan;
+    if (String(loan.propietarioId) !== req.user!.id) {
+      return void ApiResponse.error({ res, statusCode: 403, message: 'Solo el propietario puede entregar la herramienta' });
+    }
+    if (loan.estado !== 'aprobado') {
+      return void ApiResponse.error({ res, statusCode: 409, message: 'El préstamo debe estar aprobado para entregarse' });
+    }
+    const now = new Date();
+    const updated = await LoanService.withReservationLock(String(loan.herramientaId), async () => {
+      if (await Loan.exists({ herramientaId: loan.herramientaId, estado: 'en_curso', _id: { $ne: loan._id } })) {
+        throw new ReservationConflict('La herramienta aún figura en otro préstamo activo');
+      }
+      const doc = await Loan.findOneAndUpdate(
+        { _id: loan._id, estado: 'aprobado', propietarioId: req.user!.id },
+        {
+          $set: { estado: 'en_curso', fechaEntregaReal: now },
+          $unset: { handoff: 1 },
+          $inc: { __v: 1 },
+          $push: { timeline: { state: 'en_curso', at: now, actorId: new Types.ObjectId(req.user!.id) } }
+        },
+        { new: true }
+      );
+      if (!doc) throw new ReservationConflict('No se pudo registrar la entrega');
+      return doc;
+    });
+    LoanService.publishChange(updated);
+    ApiResponse.success({ res, data: { deliveredAt: now, state: updated.estado } });
+  } catch (error) { sendError(error, res, next); }
+});
+
+router.post('/return-request', async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const loan: ILoan = res.locals.loan;
+    if (String(loan.solicitanteId) !== req.user!.id) {
+      return void ApiResponse.error({ res, statusCode: 403, message: 'Solo quien pidió la herramienta puede marcar la devolución' });
+    }
+    if (loan.estado !== 'en_curso') {
+      return void ApiResponse.error({ res, statusCode: 409, message: 'La herramienta debe estar en curso para devolverse' });
+    }
+    if (loan.devolucionSolicitadaAt) {
+      return void ApiResponse.success({ res, data: { requestedAt: loan.devolucionSolicitadaAt } });
+    }
+    const now = new Date();
+    const updated = await Loan.findOneAndUpdate(
+      { _id: loan._id, estado: 'en_curso', solicitanteId: req.user!.id },
+      { $set: { devolucionSolicitadaAt: now }, $inc: { __v: 1 } },
+      { new: true }
+    );
+    if (!updated) {
+      return void ApiResponse.error({ res, statusCode: 409, message: 'No se pudo registrar la solicitud de devolución' });
+    }
+    LoanService.publishChange(updated);
+    ApiResponse.success({ res, data: { requestedAt: now } });
+  } catch (error) { sendError(error, res, next); }
+});
+
+router.post('/return-receive', async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const loan: ILoan = res.locals.loan;
+    if (String(loan.propietarioId) !== req.user!.id) {
+      return void ApiResponse.error({ res, statusCode: 403, message: 'Solo el propietario puede confirmar que recibió la herramienta' });
+    }
+    if (loan.estado !== 'en_curso') {
+      return void ApiResponse.error({ res, statusCode: 409, message: 'El préstamo debe estar en curso para recibir la devolución' });
+    }
+    if (!loan.devolucionSolicitadaAt) {
+      return void ApiResponse.error({ res, statusCode: 409, message: 'El solicitante aún no ha marcado la devolución de la herramienta' });
+    }
+    const now = new Date();
+    const updated = await Loan.findOneAndUpdate(
+      { _id: loan._id, estado: 'en_curso', propietarioId: req.user!.id, devolucionSolicitadaAt: { $exists: true } },
+      {
+        $set: { estado: 'devuelto', fechaDevolucionReal: now },
+        $unset: { handoff: 1 },
+        $inc: { __v: 1 },
+        $push: { timeline: { state: 'devuelto', at: now, actorId: new Types.ObjectId(req.user!.id) } }
+      },
+      { new: true }
+    );
+    if (!updated) {
+      return void ApiResponse.error({ res, statusCode: 409, message: 'No se pudo confirmar la recepción' });
+    }
+    LoanService.publishChange(updated);
+    ApiResponse.success({ res, data: { returnedAt: now, state: updated.estado } });
+  } catch (error) { sendError(error, res, next); }
+});
+
 router.post('/evidence', async (req: AuthenticatedRequest, res, next) => {
   try {
     const loan: ILoan = res.locals.loan;
